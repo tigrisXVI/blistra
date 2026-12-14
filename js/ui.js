@@ -141,7 +141,7 @@ export function userMenu(t) {
   const it = prefs.lang === "it", u = A.user;
   if (!u) {
     return '<details class="umenu"><summary class="u-btn" aria-label="' + esc(it ? "Area utente" : "Account") + '">' + icon("account", 22) + '<span class="u-label">' + esc(t.signin_cta) + "</span></summary>" +
-      '<div class="umenu-pop" role="menu"><p class="u-head"><b>' + esc(it ? "Benvenuto in Blistra" : "Welcome to Blistra") + "</b><span>" + esc(it ? "Gratis, senza abbonamenti." : "Free, no subscriptions.") + "</span></p>" +
+      '<div class="umenu-pop" role="menu"><p class="u-head col"><b>' + esc(it ? "Benvenuto in Blistra" : "Welcome to Blistra") + "</b><span>" + esc(it ? "Gratis, senza abbonamenti." : "Free, no subscriptions.") + "</span></p>" +
       '<a role="menuitem" href="#login">' + icon("account", 20) + esc(t.signin_cta) + "</a>" +
       '<a role="menuitem" href="#login">' + icon("circle", 20) + esc(it ? "Crea un account" : "Create an account") + "</a>" +
       '<button role="menuitem" data-demo>' + icon("info", 20) + esc(it ? "Prova la demo" : "Try the demo") + "</button></div></details>";

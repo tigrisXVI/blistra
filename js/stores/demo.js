@@ -73,6 +73,7 @@ export function demoStore() {
     async verifyLock() { return true; },
     async createFamily(name, patientName) { D.family = { id: "demo", name, inviteCode: "DEMO42", inviteExp: Date.now() + 7 * 86400000, memberIds: [D.user.uid], members: { [D.user.uid]: { name: D.user.name } }, patients: {}, createdBy: D.user.uid }; if (patientName) D.family.patients["p_" + uid(6)] = { name: patientName, color: PCOLORS[0] }; sync(); },
     async joinFamily() { throw { code: "bad_code" }; },
+    async resendVerification() {},
     async newInvite() { D.family.inviteCode = inviteCode(); D.family.inviteExp = Date.now() + 7 * 86400000; sync(); },
     async switchFamily() { },
     async leaveFamily() { D.family = null; D.meds = []; D.reminders = []; D.logs = {}; sync(); },

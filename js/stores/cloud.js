@@ -67,7 +67,7 @@ export async function cloudStore() {
       Object.assign(A, { user: null, isAdmin: false, needsConsent: false, family: null, familyIds: [], meds: [], reminders: [], devices: [], logs: {}, loading: false });
       emit(); return;
     }
-    A.user = { uid: u.uid, name: u.displayName || (u.email || "").split("@")[0], email: u.email || "", verified: u.emailVerified };
+    A.user = { uid: u.uid, name: u.displayName || (u.email || "").split("@")[0], email: u.email || "", verified: u.emailVerified, lastLogin: u.metadata && u.metadata.lastSignInTime ? Date.parse(u.metadata.lastSignInTime) : 0, google: (u.providerData || []).some(p => p.providerId === "google.com") };
     const uref = doc(db, "users", u.uid);
     try {
       const s = await getDoc(uref);
@@ -203,6 +203,7 @@ export async function cloudStore() {
       if (old && old !== code) b.delete(doc(db, "invites", old));
       await b.commit();
     },
+    async resendVerification() { await authM.sendEmailVerification(auth.currentUser); },
     async switchFamily(id) { prefs.lastFamily = id; savePrefs(); subscribeFamily(id); },
     async leaveFamily() { const f = fid(); prefs.lastFamily = null; savePrefs(); await leave(f); },
 

@@ -62,6 +62,26 @@ export function contrast(a, b) {
 }
 
 /** SHA-256 hex digest (used so the lock PIN is never stored in clear). */
+/** A slow hash for the 4-digit phone-lock PIN (PBKDF2, 150 000 rounds), so it cannot be guessed from a copy of the browser's storage in a blink. */
+export async function pinHash(salt, pin) {
+  const key = await crypto.subtle.importKey("raw", new TextEncoder().encode(pin), "PBKDF2", false, ["deriveBits"]);
+  const bits = await crypto.subtle.deriveBits({ name: "PBKDF2", salt: new TextEncoder().encode(salt), iterations: 150000, hash: "SHA-256" }, key, 256);
+  return "p2:" + [...new Uint8Array(bits)].map(b => b.toString(16).padStart(2, "0")).join("");
+}
+
+/** How good a new password is: 0 too weak, 1 weak, 2 good, 3 strong. Never sent anywhere. */
+const COMMON = ["password", "123456", "12345678", "123456789", "1234567890", "qwerty", "qwertyuiop", "abc123", "111111", "000000", "iloveyou", "admin", "welcome", "letmein",
+  "password1", "ciao", "ciaociao", "amore", "juventus", "inter", "milan", "napoli", "forzaroma", "forzajuve", "francesco", "giuseppe", "andrea", "blistra", "farmaci", "nonna", "nonno"];
+export function pwScore(pw, email, name) {
+  const p = String(pw || ""), low = p.toLowerCase();
+  if (p.length < 10) return 0;
+  const bits = [String(email || "").split("@")[0], ...String(name || "").split(/\s+/)].map(x => x.toLowerCase()).filter(x => x.length >= 3);
+  if (COMMON.some(c => low.replace(/[^a-z0-9]/g, "").includes(c) && low.length < c.length + 4) || bits.some(b => low.includes(b))) return 0;
+  if (/^(.)\1+$/.test(p) || /^(0123|1234|2345|abcd)/.test(low)) return 0;
+  const kinds = [/[a-z]/, /[A-Z]/, /[0-9]/, /[^A-Za-z0-9]/].filter(r => r.test(p)).length;
+  return Math.min(3, (p.length >= 14 ? 2 : 1) + (kinds >= 3 ? 1 : 0));
+}
+
 export async function sha256(text) {
   const buf = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(text));
   return [...new Uint8Array(buf)].map(b => b.toString(16).padStart(2, "0")).join("");

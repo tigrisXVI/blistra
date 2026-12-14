@@ -206,7 +206,7 @@ function placeText(look) {
 
 // ---- pills that jump out wherever you click on an empty part of the page ----
 let confetti = null;
-function burst(x, y) {
+export function burst(x, y) {
   if (!confetti) {
     const c = document.createElement("canvas"); c.className = "confetti"; c.setAttribute("aria-hidden", "true"); document.body.appendChild(c);
     confetti = { c, g: c.getContext("2d"), list: [], raf: 0 };

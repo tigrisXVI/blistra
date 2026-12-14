@@ -2,7 +2,7 @@
 // Decides which screen to show, draws it, and turns taps into actions.
 
 import { A, prefs, savePrefs, L, emit, onRender } from "./state.js";
-import { esc, fmt, ymd, hm, toMin, uid, clone, sha256, compressImage, download, reducedMotion } from "./util.js";
+import { esc, fmt, ymd, hm, toMin, uid, clone, sha256, pinHash, pwScore, compressImage, download, reducedMotion } from "./util.js";
 import { patientById, currentPatientId, logFor, dosesFor, alerts } from "./domain.js";
 import { icon, brandMark, modal, closeModal, modalOpen, toast, blisterFlat, userMenu } from "./ui.js";
 import { site, current, loadSite, applyLook } from "./site.js";
@@ -18,7 +18,8 @@ import { downloadICS } from "./ics.js";
 import { demoStore } from "./stores/demo.js";
 import { LIMITS } from "./config.js";
 import { enhance } from "./motion.js";
-import { placeFx } from "./fx.js";
+import { placeFx, burst } from "./fx.js";
+import { showNotice } from "./consent.js";
 
 // the user menu (top right) closes when you click elsewhere or press Escape
 document.addEventListener("click", ev => { document.querySelectorAll("details.umenu[open]").forEach(d => { if (!d.contains(ev.target)) d.open = false; }); });
@@ -76,7 +77,7 @@ function splash() { return '<div class="splash" role="status">' + brandMark(64) 
 
 // ---- drawing -----------------------------------------------------------------------------------
 
-let lastKey = "", pending = false;
+let lastKey = "", pending = false, lastRoute = "";
 function render() {
   const appEl = document.getElementById("app");
   const r = route();
@@ -110,7 +111,9 @@ function render() {
   }
   if (A.error) html += '<p class="err app-err" role="alert">' + esc(errText(A.error)) + "</p>";
   const y = window.scrollY;
+  const routeNow = location.hash || "#";
   appEl.innerHTML = html;
+  if (routeNow !== lastRoute) { appEl.classList.remove("route-in"); void appEl.offsetWidth; appEl.classList.add("route-in"); lastRoute = routeNow; }
   window.scrollTo(0, y);
   placeStage();
   placeFx(current().look);
@@ -177,7 +180,13 @@ document.addEventListener("click", e => {
   }
   if (ds.signout !== undefined) { prefs.lock = null; savePrefs(); if (store.kind === "demo") store.signOut(); else act(async () => { await store.signOut(); location.hash = "about"; }); return; }
   if (ds.alarmOk !== undefined && !ds.take) { dismissAlarm(); return; }
-  if (ds.take) { if (ds.alarmOk !== undefined) dismissAlarm(); takeDose(ds.take, ds.med); return; }
+  if (ds.take) {
+    if (ds.alarmOk !== undefined) dismissAlarm();
+    // a little party: pills jump out of the button and the phone buzzes once
+    if (!reducedMotion() && document.documentElement.dataset.motion !== "off") { const r = b.getBoundingClientRect(); burst(r.left + r.width / 2, r.top + r.height / 2); }
+    try { if (navigator.vibrate) navigator.vibrate(35); } catch (er) { }
+    takeDose(ds.take, ds.med); return;
+  }
   if (ds.untake) { const m = A.meds.find(x => x.id === ds.med); if (m) act(async () => { await store.untake(ds.date || ymd(new Date()), ds.untake, m); toast(t.undone); }); return; }
   if (ds.pocketInfo) { const lg = logFor(ymd(new Date()), ds.pocketInfo); const m = A.meds.find(x => ds.pocketInfo.startsWith(x.id + "_")); if (lg && m) toast(fmt(t.recorded, { t: lg.at }) + ", " + lg.byName, { key: ds.pocketInfo, med: m.id, date: ymd(new Date()) }); return; }
   if (ds.snooze) { snoozes[ds.snooze] = Date.now() + 10 * 60000; dismissAlarm(); return; }
@@ -214,6 +223,8 @@ document.addEventListener("click", e => {
   if (ds.editRem) { openRemForm(A.reminders.find(r => r.id === ds.editRem)); return; }
   if (ds.delRem) { if (b.dataset.armed) { act(() => store.deleteReminder(ds.delRem)); closeModal(); } else { b.dataset.armed = "1"; b.textContent = t.del + "?"; } return; }
   if (b.hasAttribute("data-new-invite")) { act(async () => { await store.newInvite(); toast(t.invite_renewed); }); return; }
+  if (b.hasAttribute("data-resend-verify")) { act(async () => { await store.resendVerification(); toast(t.verify_sent); }); return; }
+  if (b.hasAttribute("data-cookie-notice")) { showNotice(true); return; }
   if (ds.copy) { const txt = ds.copy; (navigator.clipboard ? navigator.clipboard.writeText(txt) : Promise.reject()).then(() => toast(t.copied), () => toast(txt)); return; }
   if (ds.enableAlarms !== undefined) {
     prefs.alarms = true; savePrefs(); unlockAudio();
@@ -285,6 +296,14 @@ document.addEventListener("drop", e => {
   St.uploadImages(store, e.dataTransfer.files).then(() => { St.studio.busy = false; render(); });
 });
 
+// live strength meter under the new password
+document.addEventListener("input", e => {
+  if (e.target.id !== "a-pw" || authUI.mode !== "signup") return;
+  const m = document.getElementById("pw-meter"); if (!m) return;
+  const g = x => document.getElementById(x), sc = e.target.value ? pwScore(e.target.value, g("a-email") && g("a-email").value, g("a-name") && g("a-name").value) : -1;
+  m.dataset.s = sc; m.querySelector("span").textContent = sc < 0 ? "" : L().pw_levels[sc];
+});
+
 document.addEventListener("submit", e => {
   e.preventDefault();
   const t = L(), id = e.target.id, g = x => document.getElementById(x);
@@ -292,7 +311,7 @@ document.addEventListener("submit", e => {
     const em = g("a-email").value.trim(), pw = g("a-pw").value, nm = g("a-name") ? g("a-name").value.trim() : "", err = g("a-err");
     if (!store || store.kind !== "cloud") { err.textContent = t.no_cloud; return; }
     if (authUI.mode === "signup") {
-      if (pw.length < 8) { err.textContent = t.pw_short; return; }
+      if (pwScore(pw, em, nm) < 1) { err.textContent = t.pw_short; return; }
       if (!g("a-health").checked || !g("a-age").checked) { err.textContent = t.need_consent; return; }
     }
     act(async () => {
@@ -340,7 +359,7 @@ document.addEventListener("submit", e => {
     const pin = g("l-pin").value.replace(/\D/g, ""), pid = e.target.dataset.pid;
     (async () => {
       const salt = uid(12);
-      prefs.lock = { patientId: pid, pinHash: pin.length === 4 ? await sha256(salt + pin) : "", salt };
+      prefs.lock = { patientId: pid, pinHash: pin.length === 4 ? await pinHash(salt, pin) : "", salt };
       prefs.alarms = true; savePrefs(); unlockAudio(); closeModal(); location.hash = "today"; render();
       if ("Notification" in window && Notification.permission === "default") Notification.requestPermission().catch(() => {});
     })();
@@ -348,9 +367,20 @@ document.addEventListener("submit", e => {
   }
   if (id === "pinform") {
     (async () => {
-      const ok = prefs.lock && (await sha256(prefs.lock.salt + g("pin-in").value)) === prefs.lock.pinHash;
+      // wrong PINs make you wait longer and longer: 5 tries, then 30 s, 1 min, 2 min...
+      const L0 = prefs.lock; if (!L0) return;
+      const wait = (L0.until || 0) - Date.now();
+      if (wait > 0) { g("pin-err").textContent = fmt(t.err.pin_wait, { s: Math.ceil(wait / 1000) }); return; }
+      const v = g("pin-in").value, h = L0.pinHash || "";
+      const ok = h.startsWith("p2:") ? (await pinHash(L0.salt, v)) === h : (await sha256(L0.salt + v)) === h;
       if (ok) { prefs.lock = null; savePrefs(); closeModal(); location.hash = "circle"; render(); }
-      else { g("pin-err").textContent = t.pin_wrong; g("pin-in").value = ""; }
+      else {
+        L0.fails = (L0.fails || 0) + 1;
+        if (L0.fails >= 5) L0.until = Date.now() + 30000 * Math.pow(2, Math.min(6, L0.fails - 5));
+        savePrefs();
+        g("pin-err").textContent = L0.until > Date.now() ? fmt(t.err.pin_wait, { s: Math.ceil((L0.until - Date.now()) / 1000) }) : t.pin_wrong;
+        g("pin-in").value = "";
+      }
     })();
   }
 });
@@ -393,6 +423,7 @@ async function boot() {
   }
   setInterval(() => { if (!modalOpen() && route() === "today") emit(); checkAlarms(); }, 20000);
   setTimeout(checkAlarms, 1500);
+  showNotice();
   if ("serviceWorker" in navigator && location.protocol === "https:") navigator.serviceWorker.register("sw.js").catch(() => {});
   if (/^(localhost|127\.0\.0\.1)$/.test(location.hostname)) window.__blistra = { A, site, St, get store() { return store; }, set store(s) { store = s; }, render };
 }

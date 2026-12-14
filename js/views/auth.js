@@ -28,9 +28,9 @@ export function viewAuth() {
     '<form id="authform" class="stack" novalidate>' +
     (up ? '<label class="f">' + esc(t.your_name) + '<input type="text" id="a-name" autocomplete="name" required maxlength="40"></label>' : "") +
     '<label class="f">' + esc(t.email) + '<input type="email" id="a-email" autocomplete="email" required maxlength="120" inputmode="email"></label>' +
-    '<label class="f">' + esc(t.password) + '<span class="pw"><input type="password" id="a-pw" autocomplete="' + (up ? "new-password" : "current-password") + '" required minlength="' + (up ? 8 : 6) + '" maxlength="128">' +
+    '<label class="f">' + esc(t.password) + '<span class="pw"><input type="password" id="a-pw" autocomplete="' + (up ? "new-password" : "current-password") + '" required minlength="' + (up ? 10 : 6) + '" maxlength="128">' +
     '<button type="button" class="pw-eye" data-pw-toggle aria-label="' + (prefs.lang === "it" ? "Mostra password" : "Show password") + '">' + icon("eye", 18) + "</button></span>" +
-    (up ? '<small class="hint">' + esc(t.pw_hint) + "</small>" : "") + "</label>" +
+    (up ? '<div class="pw-meter" id="pw-meter" data-s="-1" aria-live="polite"><i></i><i></i><i></i><span></span></div><small class="hint">' + esc(t.pw_hint) + "</small>" : "") + "</label>" +
     (up ? consentBoxes() : "") +
     '<p id="a-err" class="err" role="alert"></p>' +
     '<button class="btn primary wide lg" type="submit">' + esc(up ? t.signup : t.login) + "</button></form>" +

@@ -79,7 +79,7 @@ export const T = {
     months: ["gennaio", "febbraio", "marzo", "aprile", "maggio", "giugno", "luglio", "agosto", "settembre", "ottobre", "novembre", "dicembre"],
     err: { generic: "Qualcosa è andato storto. Riprova.", "auth/invalid-credential": "Email o password non corretti.", "auth/email-already-in-use": "Esiste già un account con questa email.",
       "auth/weak-password": "La password deve avere almeno 6 caratteri.", "auth/invalid-email": "Email non valida.", "permission-denied": "Non hai i permessi per questa azione.",
-      bad_code: "Codice invito non valido.", code_expired: "Codice scaduto: chiedi un codice nuovo a chi ti ha invitato.", "auth/popup-closed-by-user": "Accesso con Google annullato.", offline: "Sei offline: le modifiche verranno salvate appena torni online." }
+      bad_code: "Codice invito non valido.", code_expired: "Codice scaduto: chiedi un codice nuovo a chi ti ha invitato.", pin_wait: "Troppi tentativi. Riprova tra {s} secondi.", "auth/popup-closed-by-user": "Accesso con Google annullato.", offline: "Sei offline: le modifiche verranno salvate appena torni online." }
   },
   en: {
     tabs: { today: "Today", circle: "Circle", meds: "Medicines", reminders: "Reminders", info: "About" },
@@ -151,7 +151,7 @@ export const T = {
     months: ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"],
     err: { generic: "Something went wrong. Try again.", "auth/invalid-credential": "Wrong email or password.", "auth/email-already-in-use": "An account with this email already exists.",
       "auth/weak-password": "The password needs at least 6 characters.", "auth/invalid-email": "Invalid email.", "permission-denied": "You don't have permission for this.",
-      bad_code: "Invalid invite code.", code_expired: "This code has expired: ask for a new one.", "auth/popup-closed-by-user": "Google sign-in cancelled.", offline: "You are offline: changes will be saved when you're back online." }
+      bad_code: "Invalid invite code.", code_expired: "This code has expired: ask for a new one.", pin_wait: "Too many tries. Try again in {s} seconds.", "auth/popup-closed-by-user": "Google sign-in cancelled.", offline: "You are offline: changes will be saved when you're back online." }
   }
 };
 
@@ -177,7 +177,7 @@ const V3 = {
       state: { idle: "A riposo", waiting: "Dose pronta: aspetta che venga presa", partial: "Sul ripiano è rimasto qualcosa: la dose è stata presa a metà", misload: "Uno scomparto è caricato male: apri la ricarica guidata", refill: "In ricarica", error: "Bloccata: controlla il carosello" },
       ago_min: "{n} min", ago_h: "{n} ore", ago_d: "{n} giorni" },
     f_add_time: "+ Aggiungi un orario", nav_project: "Il progetto", open_app: "Apri Blistra", signin_cta: "Accedi", loading: "Caricamento",
-    pw_hint: "Almeno 8 caratteri.", pw_short: "La password deve avere almeno 8 caratteri.",
+    pw_hint: "Almeno 10 caratteri. Meglio una frase che ricordi bene, con un numero o un simbolo. Niente nome, email o password comuni.", pw_short: "Password troppo debole: almeno 10 caratteri, senza il tuo nome, la tua email o password comuni.", pw_levels: ["Troppo debole", "Accettabile", "Buona", "Ottima"], last_login: "Ultimo accesso: {d}. Se non eri tu, cambia la password.", verify_title: "Conferma la tua email", verify_text: "Ti abbiamo mandato un link a {e}. Confermare l'email ti permette di recuperare l'account se dimentichi la password.", verify_resend: "Mandami di nuovo il link", verify_sent: "Email inviata. Controlla anche lo spam.",
     consent_health: "Acconsento a usare in Blistra i dati sulle terapie (farmaci, orari, dosi prese) delle persone che assisto, come spiegato nell'informativa privacy.",
     consent_age: "Ho almeno 14 anni.", need_consent: "Per creare l'account servono entrambe le conferme.",
     privacy: "Informativa privacy", terms: "Condizioni d'uso", verify_sent: "Ti abbiamo mandato un'email per confermare l'indirizzo.",
@@ -215,7 +215,7 @@ const V3 = {
       state: { idle: "Resting", waiting: "Dose ready: waiting for it to be taken", partial: "Something is left on the shelf: the dose was only partly taken", misload: "A compartment is loaded wrongly: open the guided refill", refill: "Being refilled", error: "Stuck: check the carousel" },
       ago_min: "{n} min", ago_h: "{n} h", ago_d: "{n} days" },
     f_add_time: "+ Add a time", nav_project: "The project", open_app: "Open Blistra", signin_cta: "Sign in", loading: "Loading",
-    pw_hint: "At least 8 characters.", pw_short: "The password needs at least 8 characters.",
+    pw_hint: "At least 10 characters. A sentence you remember well works best, with a number or a symbol. No name, email or common passwords.", pw_short: "Password too weak: at least 10 characters, without your name, email or common passwords.", pw_levels: ["Too weak", "Acceptable", "Good", "Strong"], last_login: "Last sign-in: {d}. If it was not you, change your password.", verify_title: "Confirm your email", verify_text: "We sent a link to {e}. Confirming your email lets you recover the account if you forget the password.", verify_resend: "Send me the link again", verify_sent: "Email sent. Check the spam folder too.",
     consent_health: "I agree that Blistra may use therapy data (medicines, times, doses taken) of the people I care for, as explained in the privacy notice.",
     consent_age: "I am at least 14 years old.", need_consent: "Both confirmations are needed to create the account.",
     privacy: "Privacy notice", terms: "Terms of use", verify_sent: "We sent you an email to confirm your address.",
