@@ -79,7 +79,7 @@ function wire() {
   window.addEventListener("scroll", onScroll, { passive: true });
 }
 
-// ---- the extras: intro, cursor ring, scroll pill, moving bands, words that light up, magnetic buttons ----
+// ---- the extras: intro, scroll pill, moving bands, words that light up, magnetic buttons ----
 
 let introDone = false;
 function intro() {
@@ -97,26 +97,10 @@ function intro() {
   el.addEventListener("click", () => el.remove());
 }
 
-let ring = null, bar = null;
+let bar = null;
 function chrome(onLanding) {
   html.classList.toggle("fx-landing", onLanding);
   if (!bar) { bar = document.createElement("div"); bar.className = "scroll-pill"; bar.setAttribute("aria-hidden", "true"); bar.innerHTML = "<i></i>"; document.body.appendChild(bar); }
-  if (!ring && finePointer() && !calm()) {
-    ring = document.createElement("div"); ring.className = "cur-ring"; ring.setAttribute("aria-hidden", "true"); document.body.appendChild(ring);
-    const pos = { x: -100, y: -100, tx: -100, ty: -100 }; let raf = 0;
-    const step = () => { raf = 0; pos.x += (pos.tx - pos.x) * 0.22; pos.y += (pos.ty - pos.y) * 0.22;
-      ring.style.transform = "translate(" + pos.x.toFixed(1) + "px," + pos.y.toFixed(1) + "px)";
-      if (Math.abs(pos.tx - pos.x) + Math.abs(pos.ty - pos.y) > 0.3) raf = requestAnimationFrame(step); };
-    document.addEventListener("pointermove", ev => {
-      if (ev.pointerType !== "mouse") return;
-      pos.tx = ev.clientX; pos.ty = ev.clientY; ring.classList.add("on");
-      const hot = ev.target.closest && ev.target.closest("a, button, [role=button], .bento li, .ph-screen, canvas");
-      ring.classList.toggle("big", !!hot);
-      if (!raf) raf = requestAnimationFrame(step);
-    }, { passive: true });
-    document.addEventListener("pointerleave", () => ring.classList.remove("on"));
-    document.addEventListener("pointerdown", () => { ring.classList.add("press"); setTimeout(() => ring.classList.remove("press"), 180); });
-  }
 }
 
 // moving bands + words + scroll pill share one scroll-driven loop
@@ -222,20 +206,8 @@ export function burst(x, y) {
   };
   if (!C.raf) C.raf = requestAnimationFrame(step);
 }
-let burstWired = false;
-function wireBurst() {
-  if (burstWired) return; burstWired = true;
-  document.addEventListener("click", ev => {
-    if (calm() || !html.classList.contains("fx-landing")) return;
-    if (ev.target.closest("a, button, input, textarea, select, label, [role=button], .hero-stage, .ptext, .story-3d, summary")) return;
-    if (window.getSelection && String(window.getSelection())) return;
-    burst(ev.clientX, ev.clientY);
-  });
-}
-
 /** Called after every render of the page. */
 export function placeFx(look) {
-  wireBurst();
   placeText(look);
   wire();
   const landing = !!document.querySelector(".pub .hero");

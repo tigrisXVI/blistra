@@ -749,13 +749,7 @@ html.story-on .spill-in .kicker { display: none; }
 html.fx-landing .scroll-pill { opacity: 1; }
 .scroll-pill i { display: block; height: 100%; background: linear-gradient(90deg, var(--sun) 50%, #fff 50%); background-size: 200% 100%; transform-origin: left; transform: scaleX(0); border-radius: 8px; }
 
-/* a ring that follows the mouse and grows over things you can click */
-.cur-ring { position: fixed; left: -18px; top: -18px; width: 36px; height: 36px; border-radius: 50%; border: 2px solid var(--sun); pointer-events: none; z-index: 9998; opacity: 0; will-change: transform; transition: width .25s, height .25s, left .25s, top .25s, opacity .25s, background .25s; }
-html.fx-landing .cur-ring.on { opacity: .9; }
-.cur-ring.big { width: 64px; height: 64px; left: -32px; top: -32px; background: color-mix(in srgb, var(--sun) 25%, transparent); }
-.cur-ring.press { width: 26px; height: 26px; left: -13px; top: -13px; }
-@media (prefers-reduced-motion: reduce) { .cur-ring { display: none; } }
-
+html.fx-landing @media (prefers-reduced-motion: reduce) { 
 /* two bands of words sliding in opposite directions */
 .marquee { overflow: hidden; padding: 26px 0 10px; transform: rotate(-2deg); margin: 10px -2vw 0; }
 .mq-row { overflow: hidden; white-space: nowrap; }
