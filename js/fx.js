@@ -57,7 +57,7 @@ function wire() {
   function onPointer(ev) {
     if (calm()) return;
     const hero = ev.target.closest && ev.target.closest(".hero");
-    if (hero) { const r = hero.getBoundingClientRect(); hero.style.setProperty("--mx", ((ev.clientX - r.left) / r.width * 100).toFixed(1) + "%"); hero.style.setProperty("--my", ((ev.clientY - r.top) / r.height * 100).toFixed(1) + "%"); }
+    if (hero) { const r = hero.getBoundingClientRect(); hero.style.setProperty("--mxp", (ev.clientX - r.left).toFixed(0) + "px"); hero.style.setProperty("--myp", (ev.clientY - r.top).toFixed(0) + "px"); }
     if (!finePointer()) return;
     const card = ev.target.closest && ev.target.closest(".bento li, .tilt");
     if (tilted && tilted !== card) { tilted.style.removeProperty("--rx"); tilted.style.removeProperty("--ry"); tilted.classList.remove("tilting"); }

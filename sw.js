@@ -14,6 +14,15 @@ self.addEventListener("activate", e => {
 self.addEventListener("fetch", e => {
   const url = new URL(e.request.url);
   if (e.request.method !== "GET" || url.origin !== self.location.origin) return;
+  // heavy files that rarely change (3D engine, 3D model, fonts, pictures): from the cache at once,
+  // refreshed in the background for next time
+  if (/\/(vendor|fonts|img)\//.test(url.pathname)) {
+    e.respondWith(caches.open(CACHE).then(c => c.match(e.request).then(hit => {
+      const net = fetch(e.request).then(r => { if (r.ok && r.type === "basic") c.put(e.request, r.clone()); return r; });
+      return hit ? (net.catch(() => {}), hit) : net;
+    })));
+    return;
+  }
   e.respondWith(
     fetch(e.request)
       .then(r => { if (r.ok && r.type === "basic") { const copy = r.clone(); caches.open(CACHE).then(c => c.put(e.request, copy)); } return r; })
