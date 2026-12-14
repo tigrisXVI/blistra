@@ -19,7 +19,7 @@ import { demoStore } from "./stores/demo.js";
 import { LIMITS, VERSION } from "./config.js";
 import { enhance } from "./motion.js";
 import { placeFx, burst } from "./fx.js";
-import { showNotice } from "./consent.js";
+import { showNotice, relangNotice } from "./consent.js";
 
 // the user menu (top right) closes when you click elsewhere or press Escape
 document.addEventListener("click", ev => { document.querySelectorAll("details.umenu[open]").forEach(d => { if (!d.contains(ev.target)) d.open = false; }); });
@@ -182,7 +182,7 @@ document.addEventListener("click", e => {
   const ds = b.dataset, t = L();
   if (ds.closeBg !== undefined) { if (e.target === b && !document.getElementById("layer").dataset.alarm) closeModal(); return; }
   if (ds.skip !== undefined) { e.preventDefault(); const m = document.getElementById("main"); if (m) { m.setAttribute("tabindex", "-1"); m.focus(); } return; }
-  if (ds.lang) { if (drafts.med) syncMedDraft(); prefs.lang = ds.lang; savePrefs(); render(); if (drafts.med && modalOpen()) drawMedForm(""); return; }
+  if (ds.lang) { if (drafts.med) syncMedDraft(); prefs.lang = ds.lang; savePrefs(); render(); relangNotice(); if (drafts.med && modalOpen()) drawMedForm(""); return; }
   if (ds.demo !== undefined) { prefs.demo = true; savePrefs(); location.hash = "today"; location.reload(); return; }  // a clean start, without the cloud listeners
   if (ds.demoExit !== undefined) { store.signOut(); return; }
   if (ds.popOne !== undefined) { if (hero) hero.popOne(); return; }

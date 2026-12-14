@@ -10,10 +10,11 @@ const NOTICE = 2;   // raise when what is stored changes, so everyone sees the n
 export function showNotice(force) {
   if (!force && prefs.notice === NOTICE) return;
   let el = document.getElementById("cookie-notice");
-  if (el) { el.querySelector("button").focus(); return; }
+  if (el && el.dataset.lang === prefs.lang) { el.querySelector("button").focus(); return; }
+  if (el) el.remove();   // the language changed: build it again in the new one
   const it = prefs.lang !== "en";
   el = document.createElement("section");
-  el.id = "cookie-notice"; el.className = "cnotice";
+  el.id = "cookie-notice"; el.className = "cnotice"; el.dataset.lang = prefs.lang;
   el.setAttribute("role", "region"); el.setAttribute("aria-label", it ? "Cookie e dati" : "Cookies and data");
   const p = document.createElement("div");
   const h = document.createElement("h2"); h.textContent = it ? "Cookie e dati" : "Cookies and data";
@@ -32,4 +33,10 @@ export function showNotice(force) {
     el.classList.add("bye"); setTimeout(() => el.remove(), 350);
   });
   document.body.appendChild(el);
+}
+
+/** After a language switch, redraws the notice if it is still on screen. */
+export function relangNotice() {
+  const el = document.getElementById("cookie-notice");
+  if (el && el.dataset.lang !== prefs.lang && !el.classList.contains("bye")) showNotice(true);
 }
