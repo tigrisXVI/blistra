@@ -5,7 +5,7 @@
 
 import { prefs, savePrefs } from "./state.js";
 
-const NOTICE = 1;   // raise when what is stored changes, so everyone sees the notice again
+const NOTICE = 2;   // raise when what is stored changes, so everyone sees the notice again
 
 export function showNotice(force) {
   if (!force && prefs.notice === NOTICE) return;

@@ -43,7 +43,7 @@ export function viewCircle(storeKind) {
     '<section class="panel stack"><h2 class="h-card">' + esc(t.members) + '</h2><ul class="feed">' + members + "</ul>" +
     "<h3>" + esc(t.invite) + '</h3><p class="muted">' + esc(t.invite_desc) + '</p><p class="code num">' + esc(f.inviteCode || "—") + "</p>" + inviteState(f, t) +
     '<div class="row-wrap"><button class="btn" data-copy="' + esc(fmt(t.invite_text, { c: f.inviteCode, u: shareUrl })) + '">' + esc(t.copy) + '</button><button class="btn" data-new-invite>' + esc(t.invite_new) + "</button></div></section></div>" +
-    boxPanel() +
+    boxPanel() + adminPanel() +
     (storeKind === "cloud" || A.familyIds.length > 1 ? circleSwitch(storeKind) : "") + "</div>";
 }
 
@@ -73,6 +73,21 @@ function inviteState(f, t) {
   if (!exp || exp < Date.now()) return '<p class="meta warn">' + esc(t.invite_expired) + "</p>";
   const d = new Date(exp);
   return '<p class="meta">' + esc(fmt(t.invite_until, { d: d.toLocaleDateString(prefs.lang === "it" ? "it-IT" : "en-GB", { day: "numeric", month: "long" }) })) + "</p>";
+}
+
+/** Whether the project's administrator may look at this circle, and when they did. */
+export const audit = { list: null, loading: false };
+function adminPanel() {
+  const t = L(), f = A.family; if (!f) return "";
+  const mine = f.createdBy === (A.user && A.user.uid), on = f.adminView === true;
+  const log = audit.list && audit.list.length
+    ? '<ul class="feed">' + audit.list.map(x => "<li>" + icon("lock", 18) + "<div><b>" + esc(x.what) + '</b><span class="muted">' + esc(x.at ? x.at.toLocaleString(prefs.lang === "it" ? "it-IT" : "en-GB", { day: "numeric", month: "long", hour: "2-digit", minute: "2-digit" }) : "") + "</span></div></li>").join("") + "</ul>"
+    : '<p class="muted">' + esc(t.admin_never) + "</p>";
+  return '<section class="panel stack" aria-labelledby="adm-h"><h2 class="h-card" id="adm-h">' + esc(t.admin_title) + "</h2>" +
+    '<p class="muted">' + esc(t.admin_desc) + "</p>" +
+    (mine ? '<label class="switch"><input type="checkbox" data-admin-view' + (on ? " checked" : "") + '><span class="track"></span><span>' + esc(t.admin_allow) + "</span></label>"
+      : '<p><span class="tag ' + (on ? "due" : "ok") + '">' + esc(on ? t.admin_on : t.admin_off) + "</span> " + esc(t.admin_only_creator) + "</p>") +
+    "<h3>" + esc(t.admin_log) + "</h3>" + log + "</section>";
 }
 
 function boxPanel() {

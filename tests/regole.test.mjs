@@ -5,7 +5,7 @@
 import { test, before, after, beforeEach } from "node:test";
 import { readFileSync } from "node:fs";
 import { initializeTestEnvironment, assertFails, assertSucceeds } from "@firebase/rules-unit-testing";
-import { doc, getDoc, setDoc, updateDoc, deleteDoc, Timestamp, arrayUnion } from "firebase/firestore";
+import { doc, getDoc, setDoc, updateDoc, deleteDoc, addDoc, collection, serverTimestamp, Timestamp, arrayUnion } from "firebase/firestore";
 
 let env;
 const days = n => Timestamp.fromMillis(Date.now() + n * 86400000);
@@ -23,6 +23,9 @@ beforeEach(async () => {
     await setDoc(doc(db, "invites/OLDCODE1"), { familyId: "f1", createdBy: "marta", expiresAt: days(-1) });
     await setDoc(doc(db, "invites/LEGACY01"), { familyId: "f1", createdBy: "marta" });
     await setDoc(doc(db, "families/f1/meds/m1"), { name: "Cardioaspirina", patientId: "p1", times: ["08:00"], days: [0, 1, 2, 3, 4, 5, 6] });
+    await setDoc(doc(db, "admins/boss"), { since: 1 });
+    await setDoc(doc(db, "families/f2"), { name: "Bianchi", memberIds: ["anna", "piero"], members: {}, patients: {}, createdBy: "anna", adminView: true, adminViewAt: 1 });
+    await setDoc(doc(db, "families/f2/meds/m9"), { name: "Eutirox", patientId: "p9", times: ["07:00"], days: [0] });
   });
 });
 
@@ -65,4 +68,37 @@ test("only the administrator writes the public page", async () => {
 test("a member renews the invite code", async () => {
   await assertSucceeds(updateDoc(doc(as("marta"), "families/f1"), { inviteCode: "NEWCODE9", inviteExp: Date.now() + 7 * 86400000 }));
   await assertSucceeds(deleteDoc(doc(as("marta"), "invites/GOODCODE")));
+});
+
+test("the administrator cannot read a circle that did not allow it", async () => {
+  await assertFails(getDoc(doc(as("boss"), "families/f1")));
+  await assertFails(getDoc(doc(as("boss"), "families/f1/meds/m1")));
+});
+test("the administrator reads a circle that allowed it", async () => {
+  await assertSucceeds(getDoc(doc(as("boss"), "families/f2")));
+  await assertSucceeds(getDoc(doc(as("boss"), "families/f2/meds/m9")));
+});
+test("only the creator of a circle switches administrator access", async () => {
+  await assertFails(updateDoc(doc(as("piero"), "families/f2"), { adminView: false }));
+  await assertSucceeds(updateDoc(doc(as("anna"), "families/f2"), { adminView: false }));
+  await assertSucceeds(updateDoc(doc(as("marta"), "families/f1"), { adminView: true, adminViewAt: Date.now() }));
+});
+test("the administrator cannot change a circle's data", async () => {
+  await assertFails(updateDoc(doc(as("boss"), "families/f2/meds/m9"), { name: "Altro" }));
+  await assertFails(updateDoc(doc(as("boss"), "families/f2"), { name: "Altro" }));
+});
+test("every administrator visit is logged and the family sees it", async () => {
+  await assertSucceeds(addDoc(collection(as("boss"), "families/f2/audit"), { by: "boss", at: serverTimestamp(), what: "Ha aperto la cerchia" }));
+  await assertFails(addDoc(collection(as("boss"), "families/f1/audit"), { by: "boss", at: serverTimestamp(), what: "x" }));
+  await assertFails(addDoc(collection(as("eve"), "families/f2/audit"), { by: "eve", at: serverTimestamp(), what: "x" }));
+  const { getDocs } = await import("firebase/firestore");
+  await assertSucceeds(getDocs(collection(as("anna"), "families/f2/audit")));
+  await assertFails(getDocs(collection(as("boss"), "families/f2/audit")));
+});
+
+test("the administrator can list only the circles that allowed it", async () => {
+  const { getDocs, query, where } = await import("firebase/firestore");
+  await assertSucceeds(getDocs(query(collection(as("boss"), "families"), where("adminView", "==", true))));
+  await assertFails(getDocs(collection(as("boss"), "families")));
+  await assertFails(getDocs(query(collection(as("eve"), "families"), where("adminView", "==", true))));
 });

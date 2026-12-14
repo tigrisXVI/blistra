@@ -14,7 +14,7 @@ import { icon, toast } from "../ui.js";
 import { heroBlock } from "./landing.js";
 import { ADMIN_NAME, LIMITS } from "../config.js";
 
-export const studio = { tab: "texts", lang: "it", users: null, usersErr: "", filter: "", busy: false, armedReset: false };
+export const studio = { tab: "texts", lang: "it", users: null, usersErr: "", filter: "", busy: false, armedReset: false, circles: null, circlesErr: "", open: null, openErr: "", openBusy: false };
 
 const PRESETS = [
   { name: "Notte e sole", accent: "#2C55D6", hero: "#13294B", sun: "#FFC93C" },
@@ -128,10 +128,52 @@ function tabUsers() {
   const active = studio.users.filter(u => u.lastSeen && u.lastSeen >= week).length;
   const d = x => (x ? x.toLocaleDateString("it-IT", { day: "numeric", month: "short", year: "numeric" }) : "");
   return '<div class="kpis"><p><b class="num">' + studio.users.length + "</b> iscritti</p><p><b class=\"num\">" + active + "</b> attivi negli ultimi 7 giorni</p><p><b class=\"num\">" + studio.users.filter(u => u.circles > 0).length + "</b> in almeno una cerchia</p></div>" +
-    '<p class="muted">' + icon("shield", 16) + "Vedi solo nome, email e date. Farmaci, dosi e promemoria delle famiglie restano privati anche per te: lo impongono le regole del database.</p>" +
+    '<p class="muted">' + icon("shield", 16) + "Qui vedi solo nome, email e date. Farmaci, dosi e promemoria li vedi nella scheda Cerchie, e solo per le famiglie che te lo hanno permesso.</p>" +
     '<div class="row-between"><label class="f grow">Cerca<input type="search" id="st-filter" value="' + esc(studio.filter) + '" placeholder="Nome o email"></label><button class="btn sm" data-users-csv>' + icon("download", 16) + "Scarica CSV</button></div>" +
     '<div class="tablewrap"><table class="users"><thead><tr><th>Nome</th><th>Email</th><th>Iscritto</th><th>Ultimo accesso</th><th>Cerchie</th></tr></thead><tbody>' +
     list.map(u => "<tr><td>" + esc(u.name) + "</td><td>" + esc(u.email) + '</td><td class="num">' + esc(d(u.createdAt)) + '</td><td class="num">' + esc(u.lastSeen) + '</td><td class="num">' + u.circles + "</td></tr>").join("") + "</tbody></table></div>";
+}
+
+export async function loadCircles(store) {
+  studio.circlesErr = ""; studio.circles = null;
+  try { studio.circles = await store.adminCircles(); }
+  catch (e) { studio.circles = []; studio.circlesErr = e.code === "permission-denied" ? "Il database non ti lascia leggere le cerchie: pubblica le nuove regole (firestore.rules) nella console Firebase." : "Non riesco a caricare le cerchie: " + (e.message || e); }
+}
+export async function openCircle(store, id) {
+  studio.open = null; studio.openErr = ""; studio.openBusy = true;
+  try { studio.open = await store.adminCircle(id); }
+  catch (e) { studio.openErr = e.code === "permission-denied" ? "Questa famiglia non ti ha dato il permesso (o lo ha appena tolto)." : "Non riesco ad aprire la cerchia: " + (e.message || e); }
+  studio.openBusy = false;
+}
+
+const DAYS = ["Do", "Lu", "Ma", "Me", "Gi", "Ve", "Sa"];
+function tabCircles() {
+  if (studio.open || studio.openBusy || studio.openErr) return circleDetail();
+  if (!studio.circles) return '<p class="muted">Carico le cerchie…</p>';
+  const c = studio.circles, d = ms => (ms ? new Date(ms).toLocaleDateString("it-IT", { day: "numeric", month: "short", year: "numeric" }) : "");
+  return (studio.circlesErr ? '<p class="err">' + esc(studio.circlesErr) + "</p>" : "") +
+    '<div class="kpis"><p><b class="num">' + c.length + "</b> cerchie ti hanno dato il permesso</p><p><b class=\"num\">" + c.reduce((n, x) => n + x.patients.length, 0) + "</b> persone seguite</p><p><b class=\"num\">" + c.reduce((n, x) => n + x.members.length, 0) + "</b> familiari</p></div>" +
+    '<p class="muted">' + icon("shield", 16) + "Vedi solo le cerchie in cui chi le ha create ha acceso «Permetti all'amministratore». Puoi leggere, non modificare. Ogni volta che apri una cerchia la famiglia lo vede nella sua pagina.</p>" +
+    (c.length ? '<div class="tablewrap"><table class="users"><thead><tr><th>Cerchia</th><th>Familiari</th><th>Persone seguite</th><th>Permesso dal</th><th></th></tr></thead><tbody>' +
+      c.map(x => "<tr><td>" + esc(x.name) + "</td><td>" + esc(x.members.join(", ")) + "</td><td>" + esc(x.patients.map(p => p.name).join(", ")) + '</td><td class="num">' + esc(d(x.since)) + '</td><td><button class="btn sm" data-adm-open="' + esc(x.id) + '">' + icon("eye", 16) + "Apri</button></td></tr>").join("") + "</tbody></table></div>"
+      : '<p class="muted">Ancora nessuna famiglia ti ha dato il permesso.</p>');
+}
+function circleDetail() {
+  const back = '<button class="btn sm ghost" data-adm-back><span class="flip">' + icon("chevron", 16) + "</span>Tutte le cerchie</button>";
+  if (studio.openBusy) return back + '<p class="muted">Apro la cerchia…</p>';
+  if (studio.openErr) return back + '<p class="err">' + esc(studio.openErr) + "</p>";
+  const o = studio.open, f = o.family, pats = f.patients || {}, pname = id => (pats[id] && pats[id].name) || "—";
+  const meds = o.meds.slice().sort((a, b) => pname(a.patientId).localeCompare(pname(b.patientId)) || String(a.name).localeCompare(String(b.name)));
+  const medPat = {}, taken = {};
+  o.meds.forEach(m => { medPat[m.id] = m.patientId; });
+  o.logs.forEach(l => Object.keys(l.entries || {}).forEach(k => { const pid = medPat[Object.keys(medPat).find(id => k.startsWith(id)) || ""]; if (pid) taken[pid] = (taken[pid] || 0) + 1; }));
+  return back + "<h2>" + esc(f.name) + "</h2>" +
+    '<p class="muted">Familiari: ' + esc(Object.values(f.members || {}).map(m => m.name).filter(Boolean).join(", ")) + "</p>" +
+    '<div class="kpis">' + Object.entries(pats).map(([id, p]) => '<p><b class="num">' + (taken[id] || 0) + "</b> dosi segnate da " + esc(p.name) + " (ultimi 14 giorni)</p>").join("") + "</div>" +
+    "<h3>Farmaci</h3>" + (meds.length ? '<div class="tablewrap"><table class="users"><thead><tr><th>Persona</th><th>Farmaco</th><th>Dose</th><th>Orari</th><th>Giorni</th><th>Scorte</th></tr></thead><tbody>' +
+      meds.map(m => "<tr><td>" + esc(pname(m.patientId)) + "</td><td>" + esc(m.name) + "</td><td>" + esc(m.dose || "") + '</td><td class="num">' + esc((m.times || []).join(" · ")) + "</td><td>" + esc((m.days || []).length === 7 ? "Tutti" : (m.days || []).map(x => DAYS[x] || "").join(" ")) + '</td><td class="num">' + esc(m.stock && typeof m.stock.count === "number" ? String(m.stock.count) : "") + "</td></tr>").join("") + "</tbody></table></div>" : '<p class="muted">Nessun farmaco.</p>') +
+    "<h3>Promemoria</h3>" + (o.reminders.length ? "<ul>" + o.reminders.map(r => "<li>" + esc(r.title) + (r.note ? ' <span class="muted">— ' + esc(r.note) + "</span>" : "") + "</li>").join("") + "</ul>" : '<p class="muted">Nessuno.</p>') +
+    "<h3>Scatolette S-pill</h3>" + (o.devices.length ? "<ul>" + o.devices.map(x => "<li>" + esc(x.name || x.id) + ' <span class="muted">— ' + esc(pname(x.patientId)) + (x.lastSeen ? ", ultimo contatto " + esc(String(x.lastSeen)) : "") + "</span></li>").join("") + "</ul>" : '<p class="muted">Nessuna.</p>');
 }
 
 export function previewHTML() {
@@ -141,9 +183,9 @@ export function previewHTML() {
 }
 
 export function viewStudio() {
-  const tabs = [["texts", "Testi", "text"], ["look", "Aspetto e 3D", "palette"], ["images", "Immagini", "image"], ["users", "Iscritti", "users"]];
+  const tabs = [["texts", "Testi", "text"], ["look", "Aspetto e 3D", "palette"], ["images", "Immagini", "image"], ["users", "Iscritti", "users"], ["circles", "Cerchie", "shield"]];
   const isDirty = dirty(), problems = checkDraft(site.draft);
-  const body = studio.tab === "look" ? tabLook() : studio.tab === "images" ? tabImages() : studio.tab === "users" ? tabUsers() : tabTexts();
+  const body = studio.tab === "look" ? tabLook() : studio.tab === "images" ? tabImages() : studio.tab === "users" ? tabUsers() : studio.tab === "circles" ? tabCircles() : tabTexts();
   const showPreview = studio.tab === "texts" || studio.tab === "look" || studio.tab === "images";
   return '<div class="studio">' +
     '<header class="st-head"><div><h1 class="h-page">Studio</h1><p class="muted">Ciao ' + esc(ADMIN_NAME) + ". Qui cambi la pagina pubblica di Blistra." + (site.data.updatedBy ? " Ultima pubblicazione: " + esc(site.data.updatedBy) + "." : "") + "</p></div>" +
@@ -154,7 +196,7 @@ export function viewStudio() {
     (isDirty && problems.length ? '<ul class="st-warn">' + problems.map(x => "<li>" + icon("alarm", 18) + esc(x) + "</li>").join("") + "</ul>" : "") +
     '<nav class="st-tabs" role="tablist">' + tabs.map(([k, n, ic]) => '<button role="tab" data-st-tab="' + k + '" aria-selected="' + (studio.tab === k) + '">' + icon(ic, 18) + esc(n) + "</button>").join("") + "</nav>" +
     '<div class="st-body' + (showPreview ? "" : " single") + '"><div class="st-editor">' + body +
-    (studio.tab !== "users" ? '<div class="st-reset"><button class="linkish danger" data-st-reset>' + (studio.armedReset ? "Tocca di nuovo per tornare ai testi e colori originali (poi Pubblica)" : "Ripristina testi e colori originali") + "</button></div>" : "") + "</div>" +
+    (studio.tab !== "users" && studio.tab !== "circles" ? '<div class="st-reset"><button class="linkish danger" data-st-reset>' + (studio.armedReset ? "Tocca di nuovo per tornare ai testi e colori originali (poi Pubblica)" : "Ripristina testi e colori originali") + "</button></div>" : "") + "</div>" +
     (showPreview ? '<aside class="st-preview" aria-label="Anteprima"><p class="st-preview-l">Anteprima della parte alta (' + (studio.lang === "it" ? "italiano" : "inglese") + ')</p><div class="preview-frame pub" data-preview>' + previewHTML() + "</div></aside>" : "") +
     "</div></div>";
 }

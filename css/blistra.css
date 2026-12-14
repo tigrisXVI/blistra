@@ -901,3 +901,6 @@ html.ptext-on .ptext { opacity: 1; }
 /* nothing may widen the page sideways (the tilted bands of words reach past the edges on purpose) */
 html, body { overflow-x: clip; }
 .marquee { margin-left: 0; margin-right: 0; width: 100%; }
+
+/* 3.6 admin: back arrow */
+.flip { display: inline-flex; transform: rotate(180deg); }

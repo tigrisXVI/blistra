@@ -91,14 +91,18 @@ service cloud.firestore {
     // ---- family circles ----------------------------------------------------------------------
     match /families/{fid} {
       function validFamily(d) {
-        return d.keys().hasOnly(["name", "inviteCode", "inviteExp", "memberIds", "members", "patients", "createdBy", "createdAt", "joinCode"])
+        return d.keys().hasOnly(["name", "inviteCode", "inviteExp", "memberIds", "members", "patients", "createdBy", "createdAt", "joinCode", "adminView", "adminViewAt"])
           && str(d.name, 40) && d.memberIds is list && d.memberIds.size() >= 1 && d.memberIds.size() <= 30
           && d.members is map && d.members.size() <= 30
           && d.patients is map && d.patients.size() <= 20
           && optStr(d, "inviteCode", 8) && optStr(d, "joinCode", 8)
-          && (!("inviteExp" in d) || d.inviteExp is int);
+          && (!("inviteExp" in d) || d.inviteExp is int)
+          && (!("adminView" in d) || d.adminView is bool) && (!("adminViewAt" in d) || d.adminViewAt is int);
       }
-      allow read: if signedIn() && request.auth.uid in resource.data.memberIds;
+      // Members read their circle. The administrator reads it only if the circle
+      // said yes ("adminView", switched by whoever created the circle).
+      allow read: if signedIn() && (request.auth.uid in resource.data.memberIds
+        || (isAdmin() && resource.data.get("adminView", false) == true));
 
       allow create: if signedIn() && validFamily(incoming())
         && incoming().memberIds == [request.auth.uid]
@@ -109,7 +113,8 @@ service cloud.firestore {
       allow update: if signedIn() && request.auth.uid in resource.data.memberIds
         && validFamily(incoming())
         && !changed().hasAny(["createdBy", "createdAt"])
-        && incoming().memberIds.toSet().difference(resource.data.memberIds.toSet()).size() == 0;
+        && incoming().memberIds.toSet().difference(resource.data.memberIds.toSet()).size() == 0
+        && (!changed().hasAny(["adminView", "adminViewAt"]) || request.auth.uid == resource.data.createdBy);
 
       // Someone who is not yet a member can only add themselves, and only with a
       // real invite code for this very circle.
@@ -124,8 +129,19 @@ service cloud.firestore {
       // The last member can delete the circle (leaving it, or deleting the account).
       allow delete: if signedIn() && resource.data.memberIds == [request.auth.uid];
 
+      function adminCanSee() { return isAdmin() && fam(fid).get("adminView", false) == true; }
+
+      // Every time the administrator opens a circle a line is left here, and the family sees it.
+      match /audit/{aid} {
+        allow read: if isMember(fid);
+        allow create: if adminCanSee() && incoming().keys().hasOnly(["by", "at", "what"])
+          && incoming().by == request.auth.uid && incoming().at == request.time && str(incoming().what, 80);
+        allow update, delete: if false;
+      }
+
       match /meds/{medId} {
-        allow read, delete: if isMember(fid);
+        allow read: if isMember(fid) || adminCanSee();
+        allow delete: if isMember(fid);
         allow create, update: if isMember(fid)
           && str(incoming().name, 60) && str(incoming().patientId, 40)
           && incoming().times is list && incoming().times.size() <= 12
@@ -134,12 +150,14 @@ service cloud.firestore {
           && optStr(incoming(), "note", 100) && optStr(incoming(), "look", 120);
       }
       match /reminders/{remId} {
-        allow read, delete: if isMember(fid);
+        allow read: if isMember(fid) || adminCanSee();
+        allow delete: if isMember(fid);
         allow create, update: if isMember(fid) && str(incoming().title, 80) && optStr(incoming(), "note", 200);
       }
       // A S-pill the tea signs in with its own account, which must be a member of the circle.
       match /devices/{devId} {
-        allow read, delete: if isMember(fid);
+        allow read: if isMember(fid) || adminCanSee();
+        allow delete: if isMember(fid);
         allow create, update: if isMember(fid)
           && incoming().keys().hasOnly(["name", "patientId", "times", "weights", "status", "cmd"])
           && str(incoming().name, 40) && str(incoming().patientId, 40)
@@ -150,7 +168,8 @@ service cloud.firestore {
           && (!("cmd" in incoming()) || (incoming().cmd is map && incoming().cmd.size() <= 4));   // comandi alla S-pill (sblocca le cassette)
       }
       match /logs/{day} {
-        allow read, delete: if isMember(fid);
+        allow read: if isMember(fid) || adminCanSee();
+        allow delete: if isMember(fid);
         allow create, update: if isMember(fid) && day.matches("[0-9]{4}-[0-9]{2}-[0-9]{2}")
           && incoming().keys().hasOnly(["entries"]) && incoming().entries is map && incoming().entries.size() <= 200;
       }

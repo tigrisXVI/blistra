@@ -10,7 +10,7 @@ import { viewLanding } from "./views/landing.js";
 import { viewAuth, viewConsent, viewOnboard, authUI } from "./views/auth.js";
 import { viewPrivacy, viewTerms } from "./views/legal.js";
 import { viewToday } from "./views/today.js";
-import { viewCircle, viewMeds, viewReminders, viewWeek, viewAccount } from "./views/manage.js";
+import { viewCircle, viewMeds, viewReminders, viewWeek, viewAccount, audit } from "./views/manage.js";
 import * as St from "./views/studio.js";
 import { drafts, openMedForm, drawMedForm, syncMedDraft, sizeEsito, openRemForm, drawRemForm, openPatientForm, openSheet, openLockSetup, openPinForm, openBoxForm, openBoxRefill } from "./forms.js";
 import { unlockAudio, ring, checkAlarms, dismissAlarm, snoozes } from "./alarms.js";
@@ -129,6 +129,11 @@ function render() {
   placeStage();
   placeFx(current().look);
   enhance(appEl);
+  // The circle page shows when the administrator looked at the family's data: fetch it once per visit.
+  if (r === "circle" && A.family && store && store.auditLog) {
+    if (audit.fam !== A.family.id) { audit.fam = A.family.id; audit.list = null; }
+    if (audit.list === null && !audit.loading) { audit.loading = true; store.auditLog().then(l => { audit.list = l; }, () => { audit.list = []; }).finally(() => { audit.loading = false; render(); }); }
+  } else if (r !== "circle") audit.list = null;
 }
 onRender(render);
 document.addEventListener("focusout", () => { if (pending) setTimeout(() => { if (pending) render(); }, 0); });
@@ -255,7 +260,9 @@ document.addEventListener("click", e => {
   }
 
   // ---- Studio ----
-  if (ds.stTab) { St.studio.tab = ds.stTab; if (ds.stTab === "users" && !St.studio.users) St.loadUsers(store).then(render); render(); return; }
+  if (ds.stTab) { St.studio.tab = ds.stTab; if (ds.stTab === "users" && !St.studio.users) St.loadUsers(store).then(render); if (ds.stTab === "circles") { St.studio.open = null; St.studio.openErr = ""; St.loadCircles(store).then(render); } render(); return; }
+  if (ds.admOpen) { St.openCircle(store, ds.admOpen).then(render); render(); return; }
+  if (ds.admBack !== undefined) { St.studio.open = null; St.studio.openErr = ""; render(); return; }
   if (ds.stLang) { St.studio.lang = ds.stLang; render(); return; }
   if (ds.bannerTone) { site.draft.banner.tone = ds.bannerTone; render(); return; }
   if (ds.preset) { St.applyPreset(+ds.preset); applyLook(site.draft.look); render(); return; }
@@ -313,6 +320,13 @@ document.addEventListener("input", e => {
   const m = document.getElementById("pw-meter"); if (!m) return;
   const g = x => document.getElementById(x), sc = e.target.value ? pwScore(e.target.value, g("a-email") && g("a-email").value, g("a-name") && g("a-name").value) : -1;
   m.dataset.s = sc; m.querySelector("span").textContent = sc < 0 ? "" : L().pw_levels[sc];
+});
+
+// administrator access switch (circle page)
+document.addEventListener("change", e => {
+  if (!e.target.matches || !e.target.matches("[data-admin-view]")) return;
+  const on = e.target.checked, t = L();
+  act(async () => { await store.setAdminView(on); toast(on ? t.admin_saved_on : t.admin_saved_off); });
 });
 
 document.addEventListener("submit", e => {

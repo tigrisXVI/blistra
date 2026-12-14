@@ -203,6 +203,13 @@ export async function cloudStore() {
       if (old && old !== code) b.delete(doc(db, "invites", old));
       await b.commit();
     },
+    /** Only the creator of the circle may switch administrator access on or off (the rules check it). */
+    async setAdminView(on) { await updateDoc(doc(db, "families", fid()), { adminView: !!on, adminViewAt: Date.now() }); },
+    /** The circle's access log: when the administrator looked at its data. */
+    async auditLog() {
+      const qs = await getDocs(collection(db, "families", fid(), "audit"));
+      return qs.docs.map(d => d.data()).map(x => ({ at: x.at && x.at.toDate ? x.at.toDate() : null, what: x.what || "" })).sort((a, b) => (b.at || 0) - (a.at || 0)).slice(0, 10);
+    },
     async resendVerification() { await authM.sendEmailVerification(auth.currentUser); },
     async switchFamily(id) { prefs.lastFamily = id; savePrefs(); subscribeFamily(id); },
     async leaveFamily() { const f = fid(); prefs.lastFamily = null; savePrefs(); await leave(f); },
@@ -246,6 +253,22 @@ export async function cloudStore() {
         return { id: d.id, name: x.name || "", email: x.email || "", circles: (x.familyIds || []).length,
           createdAt: x.createdAt && x.createdAt.toDate ? x.createdAt.toDate() : null, lastSeen: x.lastSeen || "" };
       });
+    },
+    /** Circles whose creator allowed the administrator to look (adminView). */
+    async adminCircles() {
+      const qs = await getDocs(query(collection(db, "families"), where("adminView", "==", true)));
+      return qs.docs.map(d => { const x = d.data(); return { id: d.id, name: x.name || "", members: Object.values(x.members || {}).map(m => m.name || "").filter(Boolean), patients: Object.entries(x.patients || {}).map(([pid, p]) => ({ id: pid, name: p.name || "" })), since: x.adminViewAt || 0 }; });
+    },
+    /** Everything in one circle, read-only. Leaves a line in the circle's access log first: no log, no data. */
+    async adminCircle(id) {
+      await setDoc(doc(collection(db, "families", id, "audit")), { by: me(), at: serverTimestamp(), what: "Ha consultato i dati della cerchia" });
+      const from = ymd(addDays(new Date(), -13));
+      const [f, meds, rems, devs, logs] = await Promise.all([
+        getDoc(doc(db, "families", id)), getDocs(collection(db, "families", id, "meds")), getDocs(collection(db, "families", id, "reminders")),
+        getDocs(collection(db, "families", id, "devices")), getDocs(query(collection(db, "families", id, "logs"), where(documentId(), ">=", from)))
+      ]);
+      const all = qs => qs.docs.map(d => Object.assign({ id: d.id }, d.data()));
+      return { family: Object.assign({ id }, f.data()), meds: all(meds), reminders: all(rems), devices: all(devs), logs: all(logs), from };
     },
     async saveSite(data) { await setDoc(doc(db, "site", "public"), { ...data, updatedAt: serverTimestamp() }); },
     async addMedia(m) { const id = uid(10); await setDoc(doc(db, "media", id), { ...m, createdAt: serverTimestamp() }); return id; },
