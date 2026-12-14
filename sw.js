@@ -23,8 +23,10 @@ self.addEventListener("fetch", e => {
     })));
     return;
   }
+  // page code: always ask the server if there is something newer (a quick "not modified" when not),
+  // so a new version never mixes with old files from the browser cache
   e.respondWith(
-    fetch(e.request)
+    fetch(e.request, { cache: "no-cache" })
       .then(r => { if (r.ok && r.type === "basic") { const copy = r.clone(); caches.open(CACHE).then(c => c.put(e.request, copy)); } return r; })
       .catch(() => caches.match(e.request).then(r => r || caches.match("index.html")))
   );

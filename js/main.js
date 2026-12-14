@@ -16,7 +16,7 @@ import { drafts, openMedForm, drawMedForm, syncMedDraft, sizeEsito, openRemForm,
 import { unlockAudio, ring, checkAlarms, dismissAlarm, snoozes } from "./alarms.js";
 import { downloadICS } from "./ics.js";
 import { demoStore } from "./stores/demo.js";
-import { LIMITS } from "./config.js";
+import { LIMITS, VERSION } from "./config.js";
 import { enhance } from "./motion.js";
 import { placeFx, burst } from "./fx.js";
 import { showNotice } from "./consent.js";
@@ -49,16 +49,18 @@ function placeStage() {
   if (!stage) {
     stage = document.createElement("div");
     stage.className = "stage";
-    import("./hero3d.js")
+    // ?v= makes sure a new page never runs with last version's 3D module from the browser cache
+    import("./hero3d.js?v=" + VERSION)
       .then(m => {
         hero = m.mountHero3D(stage, { pills: lk.pills, spin: lk.spin, motion: lk.motion, sun: lk.sun });
-        if (!hero) { stage.innerHTML = blisterFlat(lk.pills); return; }
-        const f = document.querySelector("[data-field-slot]"), s2 = document.querySelector("[data-stage-slot]");
+        const s2 = document.querySelector("[data-stage-slot]");
+        if (!hero || !hero.setFrame) { stage.innerHTML = blisterFlat(lk.pills); if (s2) s2.appendChild(stage); return; }
+        const f = document.querySelector("[data-field-slot]");
         hero.setFrame(f && stage.parentElement === f ? s2 : null);
       })
-      .catch(e => { console.warn("3D", e); stage.innerHTML = blisterFlat(lk.pills); });
+      .catch(e => { console.warn("3D", e); stage.innerHTML = blisterFlat(lk.pills); const s2 = document.querySelector("[data-stage-slot]"); if (s2) s2.appendChild(stage); });
   }
-  const target = field || slot;
+  const target = stage.querySelector(".flat") ? slot : field || slot;   // the flat drawing always sits in its own slot
   if (stage.parentElement !== target) target.appendChild(stage);
   if (hero && hero.setFrame) hero.setFrame(field ? slot : null);
   const sig = JSON.stringify([lk.pills, lk.spin, lk.motion, lk.sun]);

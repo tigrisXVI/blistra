@@ -5,6 +5,7 @@
 // (system setting or Studio switch), and the page reads the same without it.
 
 // where each caption of the S-pill story starts (0..1 of its scroll)
+import { VERSION } from "./config.js";
 const CHAPTERS = [0, 0.12, 0.36, 0.5, 0.64, 0.8];
 
 const calm = () => document.documentElement.dataset.motion === "off" || window.matchMedia("(prefers-reduced-motion: reduce)").matches;
@@ -41,7 +42,7 @@ function placeStory() {
   const near = new IntersectionObserver(es => {
     if (!es[0].isIntersecting || storyState !== "waiting") return;
     near.disconnect(); storyState = "loading";
-    import("./spillstory.js")
+    import("./spillstory.js?v=" + VERSION)
       .then(m => m.mountSpillStory(storyEl, () => document.querySelector("[data-story-track]"), onStory))
       .then(s => { if (!s) throw new Error("no story"); story = s; storyState = "on"; storyEl.classList.add("in"); })
       .catch(e => { console.warn("3D", e); storyState = "off"; html.classList.remove("story-on"); });
@@ -177,7 +178,7 @@ function placeText(look) {
   if (!textEl) {
     textEl = document.createElement("div"); textEl.className = "ptext";
     const font = getComputedStyle(document.documentElement).getPropertyValue("--display").trim() || "sans-serif";
-    const go = () => import("./pilltext.js").then(m => {
+    const go = () => import("./pilltext.js?v=" + VERSION).then(m => {
       ptext = m.mountPillText(textEl, { font, pills: look.pills });
       if (ptext) html.classList.add("ptext-on"); else textEl.remove();
     }).catch(e => console.warn("3D", e));
