@@ -1,0 +1,19 @@
+name: Test delle regole del database
+on:
+  push:
+    paths: ["firestore.rules", "tests/**", ".github/workflows/regole.yml"]
+  pull_request:
+    paths: ["firestore.rules", "tests/**"]
+permissions:
+  contents: read
+jobs:
+  regole:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: 21 }
+      - run: npm i --no-save firebase-tools@13 @firebase/rules-unit-testing@3 firebase@10
+      - run: npx firebase emulators:exec --only firestore --project demo-blistra "node --test tests/"

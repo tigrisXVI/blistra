@@ -32,6 +32,7 @@ export const T = {
     activity: "Attività recente", no_activity: "Ancora nessuna dose registrata.", members: "Familiari nella cerchia",
     invite: "Invita un familiare", invite_desc: "Chi ha questo codice può entrare nella cerchia con il proprio account.", copy: "Copia", copied: "Copiato",
     invite_text: "Entra nella mia cerchia su Blistra con il codice {c}: {u}",
+    invite_new: "Nuovo codice", invite_until: "Valido fino al {d}. Poi ne crei uno nuovo.", invite_expired: "Codice scaduto: crea un nuovo codice per invitare qualcuno.", invite_renewed: "Nuovo codice creato. Quello vecchio non funziona più.",
     device: "Questo dispositivo", alarms_on_device: "Sveglie su questo telefono", alarms_desc: "Il telefono suona all'ora del farmaco e di nuovo se la dose non viene segnata entro l'orario limite. Funziona mentre Blistra è aperta o in background; per sveglie anche a telefono bloccato aggiungi gli orari al calendario.",
     enable_alarms: "Attiva sveglie e notifiche", alarms_ok: "Sveglie attive", test_alarm: "Prova la sveglia",
     calendar: "Aggiungi al calendario del telefono", calendar_desc: "Scarica un file .ics con tutti gli orari: il calendario ti avviserà anche a telefono bloccato, con un secondo avviso all'orario limite.",
@@ -78,7 +79,7 @@ export const T = {
     months: ["gennaio", "febbraio", "marzo", "aprile", "maggio", "giugno", "luglio", "agosto", "settembre", "ottobre", "novembre", "dicembre"],
     err: { generic: "Qualcosa è andato storto. Riprova.", "auth/invalid-credential": "Email o password non corretti.", "auth/email-already-in-use": "Esiste già un account con questa email.",
       "auth/weak-password": "La password deve avere almeno 6 caratteri.", "auth/invalid-email": "Email non valida.", "permission-denied": "Non hai i permessi per questa azione.",
-      bad_code: "Codice invito non valido.", "auth/popup-closed-by-user": "Accesso con Google annullato.", offline: "Sei offline: le modifiche verranno salvate appena torni online." }
+      bad_code: "Codice invito non valido.", code_expired: "Codice scaduto: chiedi un codice nuovo a chi ti ha invitato.", "auth/popup-closed-by-user": "Accesso con Google annullato.", offline: "Sei offline: le modifiche verranno salvate appena torni online." }
   },
   en: {
     tabs: { today: "Today", circle: "Circle", meds: "Medicines", reminders: "Reminders", info: "About" },
@@ -109,6 +110,7 @@ export const T = {
     activity: "Recent activity", no_activity: "No doses recorded yet.", members: "Family members in the circle",
     invite: "Invite a family member", invite_desc: "Anyone with this code can join the circle with their own account.", copy: "Copy", copied: "Copied",
     invite_text: "Join my circle on Blistra with the code {c}: {u}",
+    invite_new: "New code", invite_until: "Valid until {d}. Then create a new one.", invite_expired: "Code expired: create a new code to invite someone.", invite_renewed: "New code created. The old one no longer works.",
     device: "This device", alarms_on_device: "Alarms on this phone", alarms_desc: "The phone rings at medicine time and again if the dose is not marked by the deadline. It works while Blistra is open or in the background; for alarms with the phone locked, add the times to your calendar.",
     enable_alarms: "Turn on alarms and notifications", alarms_ok: "Alarms on", test_alarm: "Test the alarm",
     calendar: "Add to the phone's calendar", calendar_desc: "Download an .ics file with every dose time: your calendar will alert you even with the phone locked, plus a second alert at the deadline.",
@@ -149,7 +151,7 @@ export const T = {
     months: ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"],
     err: { generic: "Something went wrong. Try again.", "auth/invalid-credential": "Wrong email or password.", "auth/email-already-in-use": "An account with this email already exists.",
       "auth/weak-password": "The password needs at least 6 characters.", "auth/invalid-email": "Invalid email.", "permission-denied": "You don't have permission for this.",
-      bad_code: "Invalid invite code.", "auth/popup-closed-by-user": "Google sign-in cancelled.", offline: "You are offline: changes will be saved when you're back online." }
+      bad_code: "Invalid invite code.", code_expired: "This code has expired: ask for a new one.", "auth/popup-closed-by-user": "Google sign-in cancelled.", offline: "You are offline: changes will be saved when you're back online." }
   }
 };
 

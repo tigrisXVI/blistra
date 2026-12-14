@@ -24,7 +24,10 @@ import { HISTORY_DAYS, VERSION } from "../config.js";
 export async function cloudStore() {
   const { auth, db, authM, fs } = await firebase();
   const { doc, collection, onSnapshot, setDoc, updateDoc, deleteDoc, getDoc, getDocs, writeBatch,
-    arrayUnion, arrayRemove, increment, deleteField, query, where, documentId, serverTimestamp } = fs;
+    arrayUnion, arrayRemove, increment, deleteField, query, where, documentId, serverTimestamp, Timestamp } = fs;
+  // Invite codes last 7 days: a code forwarded in an old chat cannot open the circle forever.
+  const INVITE_DAYS = 7;
+  const inviteExpiry = () => Date.now() + INVITE_DAYS * 86400000;
 
   let famUnsubs = [], userUnsub = null, currentFid;
   let pendingFid = null;   // a circle being created: wait for the server before listening to it
@@ -166,12 +169,12 @@ export async function cloudStore() {
     // ---- circles ------------------------------------------------------------
     async createFamily(name, patientName) {
       const f = doc(collection(db, "families"));
-      const code = inviteCode();
+      const code = inviteCode(), exp = inviteExpiry();
       const patients = {};
       if (patientName) patients["p_" + uid(8)] = { name: patientName, color: PCOLORS[0] };
       const b = writeBatch(db);
-      b.set(f, { name, inviteCode: code, memberIds: [me()], members: { [me()]: { name: A.user.name } }, patients, createdBy: me(), createdAt: serverTimestamp() });
-      b.set(doc(db, "invites", code), { familyId: f.id, createdBy: me() });
+      b.set(f, { name, inviteCode: code, inviteExp: exp, memberIds: [me()], members: { [me()]: { name: A.user.name } }, patients, createdBy: me(), createdAt: serverTimestamp() });
+      b.set(doc(db, "invites", code), { familyId: f.id, createdBy: me(), expiresAt: Timestamp.fromMillis(exp) });
       b.update(doc(db, "users", me()), { familyIds: arrayUnion(f.id) });
       prefs.lastFamily = f.id; savePrefs();
       // Listening before the server has the circle would be refused by the rules and never recover.
@@ -184,11 +187,21 @@ export async function cloudStore() {
       if (!/^[A-Z0-9]{6,8}$/.test(code)) throw { code: "bad_code" };
       const inv = await getDoc(doc(db, "invites", code)).catch(() => null);
       if (!inv || !inv.exists()) throw { code: "bad_code" };
-      const famId = inv.data().familyId;
+      const famId = inv.data().familyId, until = inv.data().expiresAt;
+      if (!until || until.toMillis() < Date.now()) throw { code: "code_expired" };
       // The rules accept this only if joinCode matches a real invite for this circle.
       await updateDoc(doc(db, "families", famId), { memberIds: arrayUnion(me()), ["members." + me()]: { name: A.user.name }, joinCode: code });
       prefs.lastFamily = famId; savePrefs();
       await updateDoc(doc(db, "users", me()), { familyIds: arrayUnion(famId) });
+    },
+    /** A new invite code for this circle; the old one stops working at once. */
+    async newInvite() {
+      const f = fid(), old = A.family && A.family.inviteCode, code = inviteCode(), exp = inviteExpiry();
+      const b = writeBatch(db);
+      b.set(doc(db, "invites", code), { familyId: f, createdBy: me(), expiresAt: Timestamp.fromMillis(exp) });
+      b.update(doc(db, "families", f), { inviteCode: code, inviteExp: exp });
+      if (old && old !== code) b.delete(doc(db, "invites", old));
+      await b.commit();
     },
     async switchFamily(id) { prefs.lastFamily = id; savePrefs(); subscribeFamily(id); },
     async leaveFamily() { const f = fid(); prefs.lastFamily = null; savePrefs(); await leave(f); },

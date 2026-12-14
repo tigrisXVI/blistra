@@ -101,7 +101,7 @@ function tabLook() {
         : '<label class="f">Immagine da mostrare<select data-k="look.heroImage"><option value="">Disegno del blister</option>' + imgs.map(m => '<option value="' + esc(m.id) + '"' + (lk.heroImage === m.id ? " selected" : "") + ">" + esc(m.alt || m.caption || m.id) + "</option>").join("") + "</select>" +
           (imgs.length ? "" : '<small class="hint">Carica prima un\'immagine nella scheda Immagini.</small>') + "</label>"), "cube") +
     group("Movimento", toggle("Animazioni decorative", "look.motion", "Chi ha attivato «riduci movimento» sul telefono non le vede comunque."), "layers") +
-    group("Sezioni visibili", toggle("Numeri", "sections.stats") + toggle("Cosa fa", "sections.features") + toggle("Galleria di immagini", "sections.gallery") + toggle("Versioni e prossimi passi", "sections.roadmap"), "layers");
+    group("Sezioni visibili", toggle("Come funziona", "sections.how") + toggle("Numeri", "sections.stats") + toggle("Cosa fa", "sections.features") + toggle("S-pill the tea", "sections.spill") + toggle("Galleria di immagini", "sections.gallery") + toggle("Versioni e prossimi passi", "sections.roadmap"), "layers");
 }
 
 function tabImages() {

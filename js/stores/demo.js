@@ -3,7 +3,7 @@
 // need to know which one they are talking to.
 
 import { A, prefs, emit, savePrefs } from "../state.js";
-import { ymd, dow, toMin, fromMin, addDays, parseYmd, entryKey, uid } from "../util.js";
+import { ymd, dow, toMin, fromMin, addDays, parseYmd, entryKey, uid, inviteCode } from "../util.js";
 import { PCOLORS } from "../domain.js";
 
 const DEMO_KEY = "blistra.demo.v3";
@@ -21,7 +21,7 @@ function demoSeed() {
     { id: "m6", patientId: p2, name: "Levotiroxina 50 mcg", dose: "1 compressa", units: 1, times: ["07:00"], deadlines: { "07:00": "09:00" }, alarm: true, days: [0,1,2,3,4,5,6], food: "before", color: "#FFFFFF", shape: "round", photo: "", look: "", note: "30 minuti prima della colazione", stock: { count: 52, box: 50, threshold: 7 }, rx: { doctor: "Dott. Russo", expires: exp(70), note: "" } },
     { id: "m7", patientId: p2, name: "Tamsulosina 0,4 mg", dose: "1 capsula", units: 1, times: ["21:00"], deadlines: { "21:00": "22:00" }, alarm: true, days: [0,1,2,3,4,5,6], food: "after", color: "#F2A65A", shape: "capsule", photo: "", look: "", note: "Dopo cena", stock: { count: 11, box: 30, threshold: 7 }, rx: { doctor: "Dott. Russo", expires: exp(-2), note: "" } }
   ];
-  const fam = { id: "demo", name: prefs.lang === "it" ? "Famiglia Rossi (demo)" : "The Rossi family (demo)", inviteCode: "DEMO42", memberIds: [me, luca],
+  const fam = { id: "demo", name: prefs.lang === "it" ? "Famiglia Rossi (demo)" : "The Rossi family (demo)", inviteCode: "DEMO42", inviteExp: Date.now() + 7 * 86400000, memberIds: [me, luca],
     members: { [me]: { name: prefs.lang === "it" ? "Tu" : "You" }, [luca]: { name: "Luca" } },
     patients: { [p1]: { name: "Maria", color: PCOLORS[0] }, [p2]: { name: "Giorgio", color: PCOLORS[1] } }, createdBy: me };
   const logs = {};
@@ -71,8 +71,9 @@ export function demoStore() {
     async exportData() { return { exportedAt: new Date().toISOString(), mode: "demo", ...D }; },
     async deleteAccount() { return this.signOut(); },
     async verifyLock() { return true; },
-    async createFamily(name, patientName) { D.family = { id: "demo", name, inviteCode: "DEMO42", memberIds: [D.user.uid], members: { [D.user.uid]: { name: D.user.name } }, patients: {}, createdBy: D.user.uid }; if (patientName) D.family.patients["p_" + uid(6)] = { name: patientName, color: PCOLORS[0] }; sync(); },
+    async createFamily(name, patientName) { D.family = { id: "demo", name, inviteCode: "DEMO42", inviteExp: Date.now() + 7 * 86400000, memberIds: [D.user.uid], members: { [D.user.uid]: { name: D.user.name } }, patients: {}, createdBy: D.user.uid }; if (patientName) D.family.patients["p_" + uid(6)] = { name: patientName, color: PCOLORS[0] }; sync(); },
     async joinFamily() { throw { code: "bad_code" }; },
+    async newInvite() { D.family.inviteCode = inviteCode(); D.family.inviteExp = Date.now() + 7 * 86400000; sync(); },
     async switchFamily() { },
     async leaveFamily() { D.family = null; D.meds = []; D.reminders = []; D.logs = {}; sync(); },
     async savePatient(p) { D.family.patients[p.id] = { name: p.name, color: p.color }; sync(); },

@@ -17,6 +17,7 @@ import { unlockAudio, ring, checkAlarms, dismissAlarm, snoozes } from "./alarms.
 import { downloadICS } from "./ics.js";
 import { demoStore } from "./stores/demo.js";
 import { LIMITS } from "./config.js";
+import { enhance } from "./motion.js";
 
 let store = null;
 
@@ -107,6 +108,7 @@ function render() {
   appEl.innerHTML = html;
   window.scrollTo(0, y);
   placeStage();
+  enhance(appEl);
 }
 onRender(render);
 document.addEventListener("focusout", () => { if (pending) setTimeout(() => { if (pending) render(); }, 0); });
@@ -205,6 +207,7 @@ document.addEventListener("click", e => {
   if (ds.addRem !== undefined) { openRemForm(null); return; }
   if (ds.editRem) { openRemForm(A.reminders.find(r => r.id === ds.editRem)); return; }
   if (ds.delRem) { if (b.dataset.armed) { act(() => store.deleteReminder(ds.delRem)); closeModal(); } else { b.dataset.armed = "1"; b.textContent = t.del + "?"; } return; }
+  if (b.hasAttribute("data-new-invite")) { act(async () => { await store.newInvite(); toast(t.invite_renewed); }); return; }
   if (ds.copy) { const txt = ds.copy; (navigator.clipboard ? navigator.clipboard.writeText(txt) : Promise.reject()).then(() => toast(t.copied), () => toast(txt)); return; }
   if (ds.enableAlarms !== undefined) {
     prefs.alarms = true; savePrefs(); unlockAudio();

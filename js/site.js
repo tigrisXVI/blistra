@@ -27,6 +27,23 @@ const IT = {
     { n: "1 su 2", t: "pazienti con una terapia cronica la segue come prescritto nei Paesi ad alto reddito: l'aderenza media, secondo l'OMS, è intorno al 50%." }
   ],
   statsSource: "Fonti: AIFA, Rapporto OsMed 2024 (ripreso da AGI, novembre 2025); OMS, Adherence to long-term therapies: evidence for action (2003).",
+  trust: ["Gratis, senza abbonamenti", "Open source", "I dati li vede solo la famiglia"],
+  howTitle: "Come funziona",
+  how: [
+    { t: "Create la cerchia", d: "Un familiare crea la cerchia e manda il codice agli altri. Il codice scade dopo 7 giorni." },
+    { t: "Aggiungete le medicine", d: "Nome, orari, giorni e scorta. Blistra suggerisce il farmaco mentre scrivete." },
+    { t: "Tutti vedono tutto", d: "Chi segna una dose, lo vedono subito gli altri. Se una dose salta, l'avviso compare a tutti nell'app." }
+  ],
+  feed: [
+    { at: "08:02", t: "Lucia ha preso la Cardioaspirina", who: "segnata da Marta" },
+    { at: "08:15", t: "Eutirox: restano 6 compresse", who: "avviso scorta" },
+    { at: "13:30", t: "Pranzo: dose non segnata", who: "avviso nella cerchia" },
+    { at: "13:41", t: "Lucia ha preso il Pantoprazolo", who: "segnata da Marco" }
+  ],
+  spillTitle: "S-pill the tea",
+  spillLead: "La portapillole open source collegata a Blistra. Pesa ogni dose prima di versarla nel bicchierino e avvisa la famiglia se qualcosa non torna.",
+  spillPoints: ["28 scomparti: una settimana, fino a 4 dosi al giorno", "Una bilancia controlla ogni dose prima che esca", "Si stampa in 3D: tutti i progetti sono pubblici"],
+  spillCta: "Il progetto su GitHub",
   featuresTitle: "Cosa fa",
   features: [
     { t: "Cerchia di famiglia", d: "Ogni familiare entra con il proprio account e un codice invito. Tutti vedono chi ha preso cosa, e quando." },
@@ -67,6 +84,23 @@ const EN = {
     { n: "1 in 2", t: "patients on a long-term therapy follow it as prescribed in high-income countries: average adherence, according to the WHO, is around 50%." }
   ],
   statsSource: "Sources: AIFA, OsMed Report 2024 (as reported by AGI, November 2025); WHO, Adherence to long-term therapies: evidence for action (2003).",
+  trust: ["Free, no subscriptions", "Open source", "Only your family sees the data"],
+  howTitle: "How it works",
+  how: [
+    { t: "Create the circle", d: "One family member creates the circle and sends the code to the others. The code expires after 7 days." },
+    { t: "Add the medicines", d: "Name, times, days and stock. Blistra suggests the medicine as you type." },
+    { t: "Everyone sees everything", d: "When someone marks a dose, the others see it at once. If a dose is missed, everyone sees the alert in the app." }
+  ],
+  feed: [
+    { at: "08:02", t: "Lucia took her Cardioaspirin", who: "marked by Marta" },
+    { at: "08:15", t: "Eutirox: 6 tablets left", who: "stock alert" },
+    { at: "13:30", t: "Lunch: dose not marked", who: "alert in the circle" },
+    { at: "13:41", t: "Lucia took her Pantoprazole", who: "marked by Marco" }
+  ],
+  spillTitle: "S-pill the tea",
+  spillLead: "The open-source pill dispenser that works with Blistra. It weighs every dose before pouring it into the cup and tells the family if something is off.",
+  spillPoints: ["28 compartments: one week, up to 4 doses a day", "A scale checks every dose before it comes out", "3D-printable: all the designs are public"],
+  spillCta: "The project on GitHub",
   featuresTitle: "What it does",
   features: [
     { t: "Family circle", d: "Each family member joins with their own account and an invite code. Everyone sees who took what, and when." },
@@ -104,7 +138,7 @@ export const DEFAULT_SITE = {
     heroImage: "",          // id of an image in media/
     motion: true            // false = no decorative animation anywhere
   },
-  sections: { banner: false, stats: true, features: true, gallery: true, roadmap: true },
+  sections: { banner: false, how: true, stats: true, features: true, spill: true, gallery: true, roadmap: true },
   banner: { tone: "info" }, // info | warn
   texts: { it: IT, en: EN },
   updatedBy: ""
@@ -114,7 +148,7 @@ const LIMIT = { short: 90, mid: 260, long: 1600 };
 const FIELD_LIMIT = {
   heroTitle: LIMIT.short, heroLead: LIMIT.mid * 2, ctaApp: 40, ctaDemo: 40, heroHint: LIMIT.short, bannerText: LIMIT.mid,
   problemTitle: LIMIT.short, problemText: LIMIT.long, statsSource: LIMIT.mid, featuresTitle: LIMIT.short,
-  galleryTitle: LIMIT.short, galleryText: LIMIT.mid, roadTitle: LIMIT.short, limitsTitle: LIMIT.short, limitsText: LIMIT.long, contactTitle: 40
+  galleryTitle: LIMIT.short, galleryText: LIMIT.mid, howTitle: LIMIT.short, spillTitle: LIMIT.short, spillLead: LIMIT.mid * 2, spillCta: 40, roadTitle: LIMIT.short, limitsTitle: LIMIT.short, limitsText: LIMIT.long, contactTitle: 40
 };
 
 const str = (v, max, fallback) => (typeof v === "string" ? v.slice(0, max) : fallback);
@@ -137,6 +171,9 @@ export function sanitizeSite(raw) {
     for (const k of Object.keys(FIELD_LIMIT)) dst[k] = str(src[k], FIELD_LIMIT[k], dst[k]);
     if (Array.isArray(src.stats)) dst.stats = src.stats.slice(0, 4).map(s => ({ n: str(s && s.n, 20, ""), t: str(s && s.t, LIMIT.mid, "") }));
     if (Array.isArray(src.features)) dst.features = src.features.slice(0, 8).map(s => ({ t: str(s && s.t, LIMIT.short, ""), d: str(s && s.d, LIMIT.mid, "") }));
+    if (Array.isArray(src.how)) dst.how = src.how.slice(0, 4).map(s => ({ t: str(s && s.t, LIMIT.short, ""), d: str(s && s.d, LIMIT.mid, "") }));
+    if (Array.isArray(src.trust)) dst.trust = src.trust.slice(0, 4).map(s => str(s, 60, ""));
+    if (Array.isArray(src.spillPoints)) dst.spillPoints = src.spillPoints.slice(0, 5).map(s => str(s, LIMIT.short, ""));
     if (Array.isArray(src.road)) dst.road = src.road.slice(0, 10).map(s => ({ t: str(s && s.t, LIMIT.short, ""), d: str(s && s.d, LIMIT.mid, ""), done: !!(s && s.done) }));
   }
   out.updatedBy = str(raw.updatedBy, 40, "");

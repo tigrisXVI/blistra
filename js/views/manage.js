@@ -41,8 +41,8 @@ export function viewCircle(storeKind) {
     '<section class="stack"><h2 class="h-card">' + esc(t.alerts) + "</h2>" + alertList(alerts(), false) + "</section>" +
     '<div class="two-col"><section class="panel"><h2 class="h-card">' + esc(t.activity) + "</h2>" + (feedHtml ? '<ul class="feed">' + feedHtml + "</ul>" : '<p class="muted">' + esc(t.no_activity) + "</p>") + "</section>" +
     '<section class="panel stack"><h2 class="h-card">' + esc(t.members) + '</h2><ul class="feed">' + members + "</ul>" +
-    "<h3>" + esc(t.invite) + '</h3><p class="muted">' + esc(t.invite_desc) + '</p><p class="code num">' + esc(f.inviteCode || "—") + "</p>" +
-    '<button class="btn" data-copy="' + esc(fmt(t.invite_text, { c: f.inviteCode, u: shareUrl })) + '">' + esc(t.copy) + "</button></section></div>" +
+    "<h3>" + esc(t.invite) + '</h3><p class="muted">' + esc(t.invite_desc) + '</p><p class="code num">' + esc(f.inviteCode || "—") + "</p>" + inviteState(f, t) +
+    '<div class="row-wrap"><button class="btn" data-copy="' + esc(fmt(t.invite_text, { c: f.inviteCode, u: shareUrl })) + '">' + esc(t.copy) + '</button><button class="btn" data-new-invite>' + esc(t.invite_new) + "</button></div></section></div>" +
     boxPanel() +
     (storeKind === "cloud" || A.familyIds.length > 1 ? circleSwitch(storeKind) : "") + "</div>";
 }
@@ -67,6 +67,14 @@ function v08Warnings(st, b) {
 }
 
 /** The pill boxes linked to this circle, with their live status. */
+/** When the invite code stops working (codes last 7 days). */
+function inviteState(f, t) {
+  const exp = typeof f.inviteExp === "number" ? f.inviteExp : 0;
+  if (!exp || exp < Date.now()) return '<p class="meta warn">' + esc(t.invite_expired) + "</p>";
+  const d = new Date(exp);
+  return '<p class="meta">' + esc(fmt(t.invite_until, { d: d.toLocaleDateString(prefs.lang === "it" ? "it-IT" : "en-GB", { day: "numeric", month: "long" }) })) + "</p>";
+}
+
 function boxPanel() {
   const t = L(), b = t.box;
   const rows = A.devices.map(d => {

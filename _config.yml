@@ -1,0 +1,2 @@
+include: [".well-known"]
+exclude: ["tests", "firebase.json", "README.md", "SECURITY.md"]
