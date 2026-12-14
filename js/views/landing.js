@@ -4,7 +4,7 @@
 import { A, prefs, L } from "../state.js";
 import { esc } from "../util.js";
 import { current, site, mediaById } from "../site.js";
-import { icon, brandMark, blisterFlat } from "../ui.js";
+import { icon, brandMark, blisterFlat, userMenu } from "../ui.js";
 import { CONTACT, VERSION } from "../config.js";
 
 const FEATURE_ICONS = ["circle", "alarm", "box", "rx", "info", "lock", "shield", "calendar"];
@@ -15,8 +15,8 @@ export function topbar(where) {
   return '<header class="pub-top"><a class="brand" href="#about" aria-label="Blistra">' + brandMark(34) + "<b>Blistra</b></a>" +
     '<nav class="pub-nav" aria-label="' + esc(t.menu) + '">' +
     (where !== "about" ? '<a href="#about">' + esc(t.nav_project) + "</a>" : "") +
-    (signedIn ? '<a class="btn sm primary" href="#today">' + esc(t.open_app) + "</a>" : (where !== "login" ? '<a class="btn sm primary" href="#login">' + esc(t.signin_cta) + "</a>" : "")) +
-    langSwitch() + "</nav></header>";
+    (signedIn ? '<a class="btn sm primary hide-sm" href="#today">' + esc(t.open_app) + "</a>" : "") +
+    langSwitch() + (where !== "login" || signedIn ? userMenu(t) : "") + "</nav></header>";
 }
 
 export function langSwitch() {
@@ -81,7 +81,7 @@ export function viewLanding() {
 export function footer(tx) {
   const t = L(), s = current();
   tx = tx || s.texts[prefs.lang] || s.texts.it;
-  return '<footer class="pub-foot"><div class="foot-giant" aria-hidden="true"><span>Blistra</span>' + fallingPills() + '</div><div class="wrap-pub foot-in"><div class="foot-brand">' + brandMark(40) + "<div><b>Blistra</b><span>" + esc(prefs.lang === "it" ? "Versione " : "Version ") + VERSION + "</span></div></div>" +
+  return '<footer class="pub-foot"><div class="foot-giant" aria-hidden="true"><span>Blistra</span>' + fallingPills() + '<div class="text-slot" data-text-slot></div></div><div class="wrap-pub foot-in"><div class="foot-brand">' + brandMark(40) + "<div><b>Blistra</b><span>" + esc(prefs.lang === "it" ? "Versione " : "Version ") + VERSION + "</span></div></div>" +
     '<div><h2 class="foot-h">' + esc(tx.contactTitle) + '</h2><a href="mailto:' + CONTACT + '">' + CONTACT + "</a></div>" +
     '<nav class="foot-links" aria-label="Legal"><a href="#privacy">' + esc(t.privacy) + '</a><a href="#terms">' + esc(t.terms) + '</a><a href="https://github.com/tigrisXVI/blistra" target="_blank" rel="noopener noreferrer">' + esc(prefs.lang === "it" ? "Codice aperto su GitHub" : "Open source on GitHub") + '</a><a href="https://github.com/tigrisXVI/blistra/blob/main/SECURITY.md" target="_blank" rel="noopener noreferrer">' + esc(prefs.lang === "it" ? "Sicurezza" : "Security") + "</a></nav></div></footer>";
 }

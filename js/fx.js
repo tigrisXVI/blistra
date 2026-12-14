@@ -69,8 +69,9 @@ function placeStory() {
 /** Pointer and scroll effects, wired once for the whole document. */
 function wire() {
   if (wired) return; wired = true;
-  let tilted = null;
-  document.addEventListener("pointermove", ev => {
+  let tilted = null, pmRaf = 0, pmEv = null;
+  document.addEventListener("pointermove", ev => { pmEv = ev; if (!pmRaf) pmRaf = requestAnimationFrame(() => { pmRaf = 0; onPointer(pmEv); }); }, { passive: true });
+  function onPointer(ev) {
     if (calm()) return;
     const hero = ev.target.closest && ev.target.closest(".hero");
     if (hero) { const r = hero.getBoundingClientRect(); hero.style.setProperty("--mx", ((ev.clientX - r.left) / r.width * 100).toFixed(1) + "%"); hero.style.setProperty("--my", ((ev.clientY - r.top) / r.height * 100).toFixed(1) + "%"); }
@@ -85,7 +86,7 @@ function wire() {
     card.style.setProperty("--ry", ((x - 0.5) * 12).toFixed(2) + "deg");
     card.style.setProperty("--gx", (x * 100).toFixed(1) + "%");
     card.style.setProperty("--gy", (y * 100).toFixed(1) + "%");
-  }, { passive: true });
+  }
   const onScroll = () => {
     if (calm()) return;
     const ph = document.querySelector(".phone");
@@ -135,7 +136,9 @@ function chrome(onLanding) {
 }
 
 // moving bands + words + scroll pill share one scroll-driven loop
-let lastY = window.scrollY, vel = 0, mqOff = 0, loop = 0, loopWired = false;
+let lastY = window.scrollY, vel = 0, mqOff = 0, loop = 0, loopWired = false, litN = -1, litEl = null;
+let widths = new WeakMap();
+window.addEventListener("resize", () => { widths = new WeakMap(); }, { passive: true });   // band widths, measured once per element (reading them every frame forces layout)
 function tick() {
   loop = 0;
   const y = window.scrollY, d = y - lastY; lastY = y;
@@ -147,7 +150,8 @@ function tick() {
   if (rows.length && !calm()) {
     mqOff += 0.6 + Math.abs(vel) * 0.6;
     rows.forEach(r => {
-      const t = r.firstChild, w = t.scrollWidth / 3 || 1, dir = +r.dataset.mq;
+      const t = r.firstChild, dir = +r.dataset.mq;
+      let w = widths.get(t); if (!w) { w = t.scrollWidth / 3 || 1; widths.set(t, w); }
       const x = -((mqOff % w) + w) % w;
       t.style.transform = "translateX(" + (dir > 0 ? x : -w - x).toFixed(1) + "px) skewX(" + Math.max(-12, Math.min(12, -vel * 0.4)).toFixed(2) + "deg)";
     });
@@ -157,7 +161,7 @@ function tick() {
   if (scrub) {
     const r = scrub.getBoundingClientRect(), p = Math.max(0, Math.min(1, (innerHeight * 0.95 - r.top) / (r.height * 0.6 + innerHeight * 0.3)));
     const ws = scrub.querySelectorAll(".sw"), n = calm() ? ws.length : Math.round(p * ws.length);
-    ws.forEach((w, i) => w.classList.toggle("lit", i < n));
+    if (n !== litN || scrub !== litEl) { ws.forEach((w, i) => w.classList.toggle("lit", i < n)); litN = n; litEl = scrub; }
   }
   if (live && !document.hidden) loop = requestAnimationFrame(tick);
 }
@@ -166,19 +170,89 @@ function wireLoop() {
   if (loopWired) return; loopWired = true;
   window.addEventListener("scroll", kick, { passive: true });
   document.addEventListener("visibilitychange", kick);
-  // magnetic yellow buttons
+  // magnetic yellow buttons (at most once per frame)
+  let magRaf = 0, magEv = null;
   document.addEventListener("pointermove", ev => {
-    if (calm() || ev.pointerType !== "mouse") return;
+    if (calm() || ev.pointerType !== "mouse" || !html.classList.contains("fx-landing")) return;
+    magEv = ev; if (!magRaf) magRaf = requestAnimationFrame(magnet);
+  }, { passive: true });
+  function magnet() {
+    magRaf = 0; const ev = magEv;
     document.querySelectorAll(".pub .btn.big-cta").forEach(b => {
       const r = b.getBoundingClientRect(), cx = r.left + r.width / 2, cy = r.top + r.height / 2, dx = ev.clientX - cx, dy = ev.clientY - cy;
       const near = Math.abs(dx) < r.width / 2 + 40 && Math.abs(dy) < r.height / 2 + 40;
       b.style.transform = near ? "translate(" + (dx * 0.22).toFixed(1) + "px," + (dy * 0.3).toFixed(1) + "px)" : "";
     });
-  }, { passive: true });
+  }
+}
+
+// ---- "Blistra" made of pills in the footer ----
+let textEl = null, ptext = null;
+function placeText(look) {
+  const slot = document.querySelector("[data-text-slot]");
+  if (!slot || calm() || !webgl()) return;
+  if (!textEl) {
+    textEl = document.createElement("div"); textEl.className = "ptext";
+    const font = getComputedStyle(document.documentElement).getPropertyValue("--display").trim() || "sans-serif";
+    const go = () => import("./pilltext.js").then(m => {
+      ptext = m.mountPillText(textEl, { font, pills: look.pills });
+      if (ptext) html.classList.add("ptext-on"); else textEl.remove();
+    }).catch(e => console.warn("3D", e));
+    // wait for the page font, or the letters would be drawn in a fallback face
+    (document.fonts && document.fonts.load ? document.fonts.load("800 100px " + font).catch(() => {}) : Promise.resolve()).then(go);
+  }
+  if (textEl.parentElement !== slot) slot.appendChild(textEl);
+}
+
+// ---- pills that jump out wherever you click on an empty part of the page ----
+let confetti = null;
+function burst(x, y) {
+  if (!confetti) {
+    const c = document.createElement("canvas"); c.className = "confetti"; c.setAttribute("aria-hidden", "true"); document.body.appendChild(c);
+    confetti = { c, g: c.getContext("2d"), list: [], raf: 0 };
+  }
+  const C = confetti, dpr = Math.min(window.devicePixelRatio || 1, 2);
+  if (C.c.width !== innerWidth * dpr || C.c.height !== innerHeight * dpr) { C.c.width = innerWidth * dpr; C.c.height = innerHeight * dpr; }
+  const cols = [["#FFC93C", "#ffffff"], ["#F59AB8", "#ffffff"], ["#5ED3A6", "#5ED3A6"], ["#ffffff", "#ffffff"], ["#FFC93C", "#F59AB8"]];
+  for (let i = 0; i < 9; i++) {
+    const a = -Math.PI / 2 + (Math.random() - 0.5) * 2.2, sp = 380 + Math.random() * 420;
+    C.list.push({ x, y, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp, r: Math.random() * 6, vr: (Math.random() - 0.5) * 14, cap: Math.random() < 0.6, col: cols[(Math.random() * cols.length) | 0], s: 0.8 + Math.random() * 0.6, life: 0 });
+  }
+  let last = performance.now();
+  const step = now => {
+    C.raf = 0; const dt = Math.min(0.04, (now - last) / 1000); last = now;
+    const g = C.g; g.setTransform(dpr, 0, 0, dpr, 0, 0); g.clearRect(0, 0, innerWidth, innerHeight);
+    C.list = C.list.filter(p => p.life < 2.6);
+    for (const p of C.list) {
+      p.life += dt; p.vy += 1500 * dt; p.x += p.vx * dt; p.y += p.vy * dt; p.r += p.vr * dt;
+      if (p.y > innerHeight - 8 && p.vy > 0) { p.y = innerHeight - 8; p.vy *= -0.45; p.vx *= 0.7; p.vr *= 0.6; }
+      g.save(); g.globalAlpha = Math.min(1, (2.6 - p.life) * 2); g.translate(p.x, p.y); g.rotate(p.r); g.scale(p.s, p.s);
+      if (p.cap) {
+        g.beginPath(); g.roundRect(-14, -6, 14, 12, [6, 0, 0, 6]); g.fillStyle = p.col[0]; g.fill();
+        g.beginPath(); g.roundRect(0, -6, 14, 12, [0, 6, 6, 0]); g.fillStyle = p.col[1]; g.fill();
+        g.strokeStyle = "rgba(19,41,75,.25)"; g.lineWidth = 1; g.beginPath(); g.roundRect(-14, -6, 28, 12, 6); g.stroke();
+      } else { g.beginPath(); g.ellipse(0, 0, 9, 7, 0, 0, Math.PI * 2); g.fillStyle = p.col[0]; g.fill(); g.strokeStyle = "rgba(19,41,75,.25)"; g.stroke(); }
+      g.restore();
+    }
+    if (C.list.length) C.raf = requestAnimationFrame(step); else g.clearRect(0, 0, innerWidth, innerHeight);
+  };
+  if (!C.raf) C.raf = requestAnimationFrame(step);
+}
+let burstWired = false;
+function wireBurst() {
+  if (burstWired) return; burstWired = true;
+  document.addEventListener("click", ev => {
+    if (calm() || !html.classList.contains("fx-landing")) return;
+    if (ev.target.closest("a, button, input, textarea, select, label, [role=button], .hero-stage, .ptext, .story-3d, summary")) return;
+    if (window.getSelection && String(window.getSelection())) return;
+    burst(ev.clientX, ev.clientY);
+  });
 }
 
 /** Called after every render of the page. */
 export function placeFx(look) {
+  wireBurst();
+  placeText(look);
   wire();
   const landing = !!document.querySelector(".pub .hero");
   chrome(landing);

@@ -6,6 +6,7 @@
 // The scene sleeps off screen and is not mounted at all with "reduce motion".
 
 import * as THREE from "../vendor/three.js";
+import { LOW, dpr, slowWatch } from "./perf.js";
 
 const rnd = (a, b) => a + Math.random() * (b - a);
 
@@ -37,9 +38,9 @@ function halfCapsule(flip) {
  */
 export function mountPillField(host, opts) {
   let renderer;
-  try { renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true, powerPreference: "low-power" }); } catch (e) { return null; }
+  try { renderer = new THREE.WebGLRenderer({ antialias: false, alpha: true, powerPreference: "low-power" }); } catch (e) { return null; }
   const o = Object.assign({ pills: ["#FFC93C", "#F59AB8", "#FFFFFF", "#5ED3A6"], hero: "#13294B", sun: "#FFC93C" }, opts);
-  renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.75));
+  renderer.setPixelRatio(dpr(1.25));   // background pills sit in fog: they need few pixels
   renderer.outputColorSpace = THREE.SRGBColorSpace;
   renderer.toneMapping = THREE.NeutralToneMapping;
   renderer.domElement.setAttribute("aria-hidden", "true");
@@ -54,7 +55,7 @@ export function mountPillField(host, opts) {
   const rim = new THREE.DirectionalLight(new THREE.Color(o.sun), 1.4); rim.position.set(-6, -2, -4); scene.add(rim);
 
   const small = Math.min(window.innerWidth, window.innerHeight) < 700;
-  const N_TAB = small ? 16 : 30, N_CAP = small ? 12 : 22;
+  const N_TAB = small || LOW ? 14 : 28, N_CAP = small || LOW ? 10 : 20;
   const mat = new THREE.MeshStandardMaterial({ roughness: 0.38, metalness: 0.02 });
   const tabs = new THREE.InstancedMesh(tablet(), mat, N_TAB);
   const capA = new THREE.InstancedMesh(halfCapsule(false), mat, N_CAP);
@@ -111,9 +112,12 @@ export function mountPillField(host, opts) {
   // ---- loop ---------------------------------------------------------------------
   const m4 = new THREE.Matrix4(), q4 = new THREE.Quaternion(), sc = new THREE.Vector3(), off = new THREE.Vector3(), tmp = new THREE.Vector3();
   let raf = 0, alive = true, visible = true, last = performance.now();
+  // too slow? fewer pixels and half the pills
+  const watch = slowWatch(() => { renderer.setPixelRatio(0.75); resize(); [tabs, capA, capB].forEach(m => { m.count = Math.ceil(m.count / 2); }); });
   const t0 = last;
   function frame(now) {
     raf = 0; if (!alive) return;
+    watch(now);
     const dt = Math.min(0.05, (now - last) / 1000); last = now;
     const el = (now - t0) / 1000, enter = Math.min(1, el / 1.8), ease = 1 - Math.pow(1 - enter, 3);
     ptr.x += (ptr.tx - ptr.x) * 0.05; ptr.y += (ptr.ty - ptr.y) * 0.05;

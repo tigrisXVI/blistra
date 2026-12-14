@@ -9,6 +9,7 @@
 // build containing just the classes imported here).
 
 import * as THREE from "../vendor/three.js";
+import { dpr } from "./perf.js";
 
 const COLS = 4, ROWS = 2, GAP_X = 1.06, GAP_Y = 1.08, DOME_R = 0.4;
 const CARD_W = COLS * GAP_X + 0.5, CARD_H = ROWS * GAP_Y + 0.5;
@@ -71,7 +72,7 @@ export function mountHero3D(host, opts) {
   const o = Object.assign({ pills: ["#FFC93C", "#F59AB8", "#FFFFFF", "#5ED3A6"], spin: 1, motion: true, sun: "#FFC93C" }, opts);
   const still = () => !o.motion || window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
-  renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+  renderer.setPixelRatio(dpr(1.75));
   renderer.outputColorSpace = THREE.SRGBColorSpace;
   renderer.toneMapping = THREE.NeutralToneMapping;
   renderer.toneMappingExposure = 1;

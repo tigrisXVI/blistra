@@ -8,6 +8,7 @@
 // whole thing is skipped with "reduce motion" or without WebGL.
 
 import * as THREE from "../vendor/three.js";
+import { dpr } from "./perf.js";
 
 const clamp = (x, a = 0, b = 1) => Math.max(a, Math.min(b, x));
 const seg = (p, a, b) => clamp((p - a) / (b - a));
@@ -46,7 +47,7 @@ export async function mountSpillStory(host, track, onProgress) {
   try { model = await loadModel("img/spill3d/"); } catch (e) { renderer.dispose(); return null; }
   const { hdr, bin } = model, M = hdr.meta;
 
-  renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+  renderer.setPixelRatio(dpr(1.5));
   renderer.outputColorSpace = THREE.SRGBColorSpace;
   renderer.toneMapping = THREE.NeutralToneMapping;
   renderer.domElement.setAttribute("aria-hidden", "true");

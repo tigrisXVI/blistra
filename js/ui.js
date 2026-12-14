@@ -1,7 +1,7 @@
 // Shared drawing pieces: icons, pills, avatars, the dialog layer and toasts.
 
 import { esc, isHex, isSafeImage } from "./util.js";
-import { L } from "./state.js";
+import { L, A, prefs } from "./state.js";
 
 const svg = (body, size = 24, cls = "") =>
   '<svg class="i ' + cls + '" width="' + size + '" height="' + size + '" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + body + "</svg>";
@@ -134,4 +134,28 @@ export function toast(msg, undo) {
   el.innerHTML = "<span>" + esc(msg) + "</span>" + (undo ? '<button data-untake="' + esc(undo.key) + '" data-med="' + esc(undo.med) + '" data-date="' + esc(undo.date) + '">' + esc(L().undo) + "</button>" : "");
   document.body.appendChild(el);
   toastTimer = setTimeout(() => el.remove(), 5500);
+}
+
+/** The user area, top right: an avatar that opens a menu (or a sign-in menu when signed out). */
+export function userMenu(t) {
+  const it = prefs.lang === "it", u = A.user;
+  if (!u) {
+    return '<details class="umenu"><summary class="u-btn" aria-label="' + esc(it ? "Area utente" : "Account") + '">' + icon("account", 22) + '<span class="u-label">' + esc(t.signin_cta) + "</span></summary>" +
+      '<div class="umenu-pop" role="menu"><p class="u-head"><b>' + esc(it ? "Benvenuto in Blistra" : "Welcome to Blistra") + "</b><span>" + esc(it ? "Gratis, senza abbonamenti." : "Free, no subscriptions.") + "</span></p>" +
+      '<a role="menuitem" href="#login">' + icon("account", 20) + esc(t.signin_cta) + "</a>" +
+      '<a role="menuitem" href="#login">' + icon("circle", 20) + esc(it ? "Crea un account" : "Create an account") + "</a>" +
+      '<button role="menuitem" data-demo>' + icon("info", 20) + esc(it ? "Prova la demo" : "Try the demo") + "</button></div></details>";
+  }
+  const name = String(u.name || u.email || "?").trim(), ini = name.split(/\s+/).map(w => w[0]).join("").slice(0, 2).toUpperCase();
+  const demo = A.mode === "demo";
+  const tabs = t.tabs || {};
+  const item = (href, ic, label) => '<a role="menuitem" href="' + href + '">' + icon(ic, 20) + esc(label) + "</a>";
+  return '<details class="umenu"><summary class="u-btn signed" aria-label="' + esc((it ? "Area utente di " : "Account of ") + name) + '"><span class="u-av" aria-hidden="true">' + esc(ini) + '</span><span class="u-label">' + esc(name.split(/\s+/)[0]) + "</span>" + icon("chevron", 16) + "</summary>" +
+    '<div class="umenu-pop" role="menu"><p class="u-head"><span class="u-av big" aria-hidden="true">' + esc(ini) + "</span><span><b>" + esc(name) + "</b><span>" + esc(demo ? (it ? "Modalità demo" : "Demo mode") : u.email || "") + "</span>" +
+    (A.family ? '<span class="u-circle">' + icon("circle", 14) + esc(A.family.name) + "</span>" : "") + "</span></p>" +
+    item("#today", "today", tabs.today || "Oggi") + item("#circle", "circle", tabs.circle || "Cerchia") + item("#meds", "meds", tabs.meds || "Farmaci") +
+    item("#account", "account", tabs.account || "Account") +
+    (A.isAdmin ? item("#studio", "studio", "Studio") : "") +
+    item("#about", "info", t.nav_project || (it ? "Il progetto" : "The project")) +
+    '<button role="menuitem" class="u-out" ' + (demo ? "data-demo-exit" : "data-signout") + ">" + icon("logout", 20) + esc(demo ? t.demo_exit : t.signout) + "</button></div></details>";
 }

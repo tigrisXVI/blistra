@@ -4,7 +4,7 @@
 import { A, prefs, savePrefs, L, emit, onRender } from "./state.js";
 import { esc, fmt, ymd, hm, toMin, uid, clone, sha256, compressImage, download, reducedMotion } from "./util.js";
 import { patientById, currentPatientId, logFor, dosesFor, alerts } from "./domain.js";
-import { icon, brandMark, modal, closeModal, modalOpen, toast, blisterFlat } from "./ui.js";
+import { icon, brandMark, modal, closeModal, modalOpen, toast, blisterFlat, userMenu } from "./ui.js";
 import { site, current, loadSite, applyLook } from "./site.js";
 import { viewLanding } from "./views/landing.js";
 import { viewAuth, viewConsent, viewOnboard, authUI } from "./views/auth.js";
@@ -19,6 +19,10 @@ import { demoStore } from "./stores/demo.js";
 import { LIMITS } from "./config.js";
 import { enhance } from "./motion.js";
 import { placeFx } from "./fx.js";
+
+// the user menu (top right) closes when you click elsewhere or press Escape
+document.addEventListener("click", ev => { document.querySelectorAll("details.umenu[open]").forEach(d => { if (!d.contains(ev.target)) d.open = false; }); });
+document.addEventListener("keydown", ev => { if (ev.key === "Escape") document.querySelectorAll("details.umenu[open]").forEach(d => { d.open = false; d.querySelector("summary").focus(); }); });
 
 let store = null;
 
@@ -62,7 +66,7 @@ function shell(body, r) {
   return '<a class="skip" href="#main" data-skip>' + esc(t.skip) + "</a>" +
     '<div class="app"><header class="app-top"><a class="brand" href="#today">' + brandMark(32) + "<b>Blistra</b></a>" +
     (A.family ? '<span class="circle-name">' + esc(A.family.name) + "</span>" : "<span></span>") +
-    (A.isAdmin ? '<a class="admin-chip" href="#studio">' + icon("studio", 16) + "Studio</a>" : "") + "</header>" +
+    (A.isAdmin ? '<a class="admin-chip" href="#studio">' + icon("studio", 16) + "Studio</a>" : "") + userMenu(t) + "</header>" +
     (A.mode === "demo" ? '<div class="demo-bar"><span>' + esc(t.demo_bar) + '</span><button class="linkish" data-demo-exit>' + esc(t.demo_exit) + "</button></div>" : "") +
     (A.family ? '<nav class="tabbar" aria-label="' + esc(t.menu) + '">' + tabs.map(([k, ic]) => '<a href="#' + k + '"' + (k === active ? ' aria-current="page"' : "") + ">" + icon(ic, 26) + "<span>" + esc(t.tabs[k]) + "</span>" + (k === "circle" && crit ? '<i class="badge" aria-label="' + crit + '"></i>' : "") + "</a>").join("") + "</nav>" : "") +
     '<main id="main" class="app-main' + (r === "studio" ? " wide" : "") + '" tabindex="-1">' + body + "</main></div>";
