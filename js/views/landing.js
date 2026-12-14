@@ -51,7 +51,9 @@ export function viewLanding() {
 
   return '<div class="pub">' + topbar("about") + banner + '<main id="main">' + heroBlock(s, tx) +
 
-    '<section class="band-problem wrap-pub rv"><h2 class="h-sec">' + esc(tx.problemTitle) + '</h2><div class="prose">' + paras(tx.problemText) + "</div></section>" +
+    marquee(tx) +
+
+    '<section class="band-problem wrap-pub rv"><h2 class="h-sec">' + esc(tx.problemTitle) + '</h2><div class="prose scrub">' + scrubParas(tx.problemText) + "</div></section>" +
 
     (sec.how && tx.how.length ? howSection(tx, it) : "") +
 
@@ -79,7 +81,7 @@ export function viewLanding() {
 export function footer(tx) {
   const t = L(), s = current();
   tx = tx || s.texts[prefs.lang] || s.texts.it;
-  return '<footer class="pub-foot"><div class="wrap-pub foot-in"><div class="foot-brand">' + brandMark(40) + "<div><b>Blistra</b><span>" + esc(prefs.lang === "it" ? "Versione " : "Version ") + VERSION + "</span></div></div>" +
+  return '<footer class="pub-foot"><div class="foot-giant" aria-hidden="true"><span>Blistra</span>' + fallingPills() + '</div><div class="wrap-pub foot-in"><div class="foot-brand">' + brandMark(40) + "<div><b>Blistra</b><span>" + esc(prefs.lang === "it" ? "Versione " : "Version ") + VERSION + "</span></div></div>" +
     '<div><h2 class="foot-h">' + esc(tx.contactTitle) + '</h2><a href="mailto:' + CONTACT + '">' + CONTACT + "</a></div>" +
     '<nav class="foot-links" aria-label="Legal"><a href="#privacy">' + esc(t.privacy) + '</a><a href="#terms">' + esc(t.terms) + '</a><a href="https://github.com/tigrisXVI/blistra" target="_blank" rel="noopener noreferrer">' + esc(prefs.lang === "it" ? "Codice aperto su GitHub" : "Open source on GitHub") + '</a><a href="https://github.com/tigrisXVI/blistra/blob/main/SECURITY.md" target="_blank" rel="noopener noreferrer">' + esc(prefs.lang === "it" ? "Sicurezza" : "Security") + "</a></nav></div></footer>";
 }
@@ -119,4 +121,29 @@ function spillSection(tx, it) {
 /** A headline split into words, so they can rise in one after the other. */
 function words(text) {
   return String(text || "").split(/(\s+)/).map((w, i) => /^\s+$/.test(w) ? w : '<span class="w" aria-hidden="true" style="--w:' + (i >> 1) + '"><span>' + esc(w) + "</span></span>").join("");
+}
+
+/** A pill-shaped separator for the moving band. */
+const PILL = '<svg class="mq-pill" viewBox="0 0 40 18" aria-hidden="true"><rect x="1" y="1" width="38" height="16" rx="8"/><path d="M20 1h11a8 8 0 0 1 0 16H20z"/></svg>';
+
+/** Two bands of words that slide in opposite directions (faster while you scroll). */
+function marquee(tx) {
+  const words = [...(tx.trust || []), ...(tx.features || []).map(f => f.title || f.t)].filter(Boolean).slice(0, 8);
+  if (!words.length) return "";
+  const row = list => list.map(w => "<span>" + esc(w) + "</span>" + PILL).join("");
+  const a = row(words), b = row(words.slice().reverse());
+  return '<div class="marquee" aria-hidden="true"><div class="mq-row" data-mq="1"><div class="mq-track">' + a + a + a + '</div></div><div class="mq-row rev" data-mq="-1"><div class="mq-track">' + b + b + b + "</div></div></div>";
+}
+
+/** Paragraphs whose words light up one by one as the section scrolls by. */
+function scrubParas(text) {
+  return String(text || "").split(/\n\s*\n/).filter(x => x.trim()).map(p =>
+    "<p>" + p.trim().split(/\s+/).map(w => '<span class="sw">' + esc(w) + "</span>").join(" ") + "</p>").join("");
+}
+
+/** Pills raining behind the big name at the bottom of the page. */
+function fallingPills() {
+  let h = "";
+  for (let i = 0; i < 14; i++) h += '<i class="fp fp' + (i % 4) + '" style="--x:' + ((i * 37) % 100) + "%;--d:" + (6 + (i * 7) % 5) + "s;--l:" + ((i * 13) % 9) * -0.7 + 's"></i>';
+  return h;
 }

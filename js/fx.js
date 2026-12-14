@@ -94,9 +94,96 @@ function wire() {
   window.addEventListener("scroll", onScroll, { passive: true });
 }
 
+// ---- the extras: intro, cursor ring, scroll pill, moving bands, words that light up, magnetic buttons ----
+
+let introDone = false;
+function intro() {
+  if (introDone) return; introDone = true;
+  let seen = false;
+  try { seen = sessionStorage.getItem("blistra-intro") === "1"; sessionStorage.setItem("blistra-intro", "1"); } catch (e) { seen = true; }
+  if (seen || calm() || !document.querySelector(".hero")) return;
+  const el = document.createElement("div");
+  el.className = "intro"; el.setAttribute("aria-hidden", "true");
+  el.innerHTML = '<div class="intro-pill"><i></i><i></i></div><b>Blistra</b>';
+  document.body.appendChild(el);
+  requestAnimationFrame(() => requestAnimationFrame(() => el.classList.add("go")));
+  setTimeout(() => el.classList.add("out"), 1150);
+  setTimeout(() => el.remove(), 1900);
+  el.addEventListener("click", () => el.remove());
+}
+
+let ring = null, bar = null;
+function chrome(onLanding) {
+  html.classList.toggle("fx-landing", onLanding);
+  if (!bar) { bar = document.createElement("div"); bar.className = "scroll-pill"; bar.setAttribute("aria-hidden", "true"); bar.innerHTML = "<i></i>"; document.body.appendChild(bar); }
+  if (!ring && finePointer() && !calm()) {
+    ring = document.createElement("div"); ring.className = "cur-ring"; ring.setAttribute("aria-hidden", "true"); document.body.appendChild(ring);
+    const pos = { x: -100, y: -100, tx: -100, ty: -100 }; let raf = 0;
+    const step = () => { raf = 0; pos.x += (pos.tx - pos.x) * 0.22; pos.y += (pos.ty - pos.y) * 0.22;
+      ring.style.transform = "translate(" + pos.x.toFixed(1) + "px," + pos.y.toFixed(1) + "px)";
+      if (Math.abs(pos.tx - pos.x) + Math.abs(pos.ty - pos.y) > 0.3) raf = requestAnimationFrame(step); };
+    document.addEventListener("pointermove", ev => {
+      if (ev.pointerType !== "mouse") return;
+      pos.tx = ev.clientX; pos.ty = ev.clientY; ring.classList.add("on");
+      const hot = ev.target.closest && ev.target.closest("a, button, [role=button], .bento li, .ph-screen, canvas");
+      ring.classList.toggle("big", !!hot);
+      if (!raf) raf = requestAnimationFrame(step);
+    }, { passive: true });
+    document.addEventListener("pointerleave", () => ring.classList.remove("on"));
+    document.addEventListener("pointerdown", () => { ring.classList.add("press"); setTimeout(() => ring.classList.remove("press"), 180); });
+  }
+}
+
+// moving bands + words + scroll pill share one scroll-driven loop
+let lastY = window.scrollY, vel = 0, mqOff = 0, loop = 0, loopWired = false;
+function tick() {
+  loop = 0;
+  const y = window.scrollY, d = y - lastY; lastY = y;
+  vel += (d - vel) * 0.15;
+  const max = document.documentElement.scrollHeight - innerHeight;
+  if (bar) bar.firstChild.style.transform = "scaleX(" + (max > 0 ? Math.min(1, y / max) : 0).toFixed(4) + ")";
+  const rows = document.querySelectorAll("[data-mq]");
+  let live = Math.abs(vel) > 0.05;
+  if (rows.length && !calm()) {
+    mqOff += 0.6 + Math.abs(vel) * 0.6;
+    rows.forEach(r => {
+      const t = r.firstChild, w = t.scrollWidth / 3 || 1, dir = +r.dataset.mq;
+      const x = -((mqOff % w) + w) % w;
+      t.style.transform = "translateX(" + (dir > 0 ? x : -w - x).toFixed(1) + "px) skewX(" + Math.max(-12, Math.min(12, -vel * 0.4)).toFixed(2) + "deg)";
+    });
+    const r = rows[0].getBoundingClientRect(); if (r.bottom > 0 && r.top < innerHeight) live = true;
+  }
+  const scrub = document.querySelector(".scrub");
+  if (scrub) {
+    const r = scrub.getBoundingClientRect(), p = Math.max(0, Math.min(1, (innerHeight * 0.95 - r.top) / (r.height * 0.6 + innerHeight * 0.3)));
+    const ws = scrub.querySelectorAll(".sw"), n = calm() ? ws.length : Math.round(p * ws.length);
+    ws.forEach((w, i) => w.classList.toggle("lit", i < n));
+  }
+  if (live && !document.hidden) loop = requestAnimationFrame(tick);
+}
+const kick = () => { if (!loop) loop = requestAnimationFrame(tick); };
+function wireLoop() {
+  if (loopWired) return; loopWired = true;
+  window.addEventListener("scroll", kick, { passive: true });
+  document.addEventListener("visibilitychange", kick);
+  // magnetic yellow buttons
+  document.addEventListener("pointermove", ev => {
+    if (calm() || ev.pointerType !== "mouse") return;
+    document.querySelectorAll(".pub .btn.big-cta").forEach(b => {
+      const r = b.getBoundingClientRect(), cx = r.left + r.width / 2, cy = r.top + r.height / 2, dx = ev.clientX - cx, dy = ev.clientY - cy;
+      const near = Math.abs(dx) < r.width / 2 + 40 && Math.abs(dy) < r.height / 2 + 40;
+      b.style.transform = near ? "translate(" + (dx * 0.22).toFixed(1) + "px," + (dy * 0.3).toFixed(1) + "px)" : "";
+    });
+  }, { passive: true });
+}
+
 /** Called after every render of the page. */
 export function placeFx(look) {
   wire();
+  const landing = !!document.querySelector(".pub .hero");
+  chrome(landing);
+  if (landing) intro();
+  wireLoop(); kick();
   placeField(look);
   placeStory();
 }
