@@ -9,8 +9,8 @@ rules_version = '2';
 // Principles
 //  - Nothing is readable without signing in, except the public page content.
 //  - A circle's data (people, medicines, doses, reminders) is readable and
-//    writable only by the members of that circle. Not even the administrator
-//    can read it.
+//    writable only by the members of that circle. The administrator can read it
+//    (never write it) only if whoever created the circle turned on adminView.
 //  - Every document has a size limit and only the expected fields.
 //  - Invite codes can be checked one at a time but never listed, and they
 //    expire after 7 days: an old code forwarded in a chat stops working.
