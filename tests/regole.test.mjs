@@ -1,7 +1,7 @@
 // Tests of firestore.rules, run against the Firebase emulator.
 // On GitHub they run by themselves at every push (.github/workflows/regole.yml).
 // On a computer: npm i firebase-tools @firebase/rules-unit-testing firebase
-//                npx firebase emulators:exec --only firestore --project demo-blistra "node --test tests/"
+//                npx firebase emulators:exec --only firestore --project demo-blistra "node --test tests/regole.test.mjs"
 import { test, before, after, beforeEach } from "node:test";
 import { readFileSync } from "node:fs";
 import { initializeTestEnvironment, assertFails, assertSucceeds } from "@firebase/rules-unit-testing";
