@@ -160,7 +160,8 @@ export function mountHero3D(host, opts) {
     });
     wake();
   }
-  const onClick = ev => pop(pocketAt(ev));
+  let touched = false;
+  const onClick = ev => { touched = true; pop(pocketAt(ev)); };
   const onMove = ev => {
     const r = host.getBoundingClientRect();
     tilt.tx = ((ev.clientY - r.top) / r.height - 0.5) * 0.3;
@@ -172,6 +173,12 @@ export function mountHero3D(host, opts) {
   renderer.domElement.addEventListener("click", onClick);
   host.addEventListener("pointermove", onMove);
   host.addEventListener("pointerleave", onLeave);
+  // Scrolling away tips the pack over, as if it were being put down.
+  let scrollK = 0, scrollS = 0;
+  const onScroll = () => { const hero = host.closest(".hero"); if (!hero) return; const r = hero.getBoundingClientRect(); scrollK = Math.max(0, Math.min(1, -r.top / Math.max(1, r.height))); wake(); };
+  window.addEventListener("scroll", onScroll, { passive: true });
+  // A first pill pops by itself, to show that the pack can be touched.
+  const hint = setTimeout(() => { if (!touched && !still() && alive) pop(pockets[2]); }, 2600);
 
   // ---- animation loop -----------------------------------------------------------
   const REST = { x: -0.42, y: -0.32, z: 0.1 };
@@ -184,10 +191,12 @@ export function mountHero3D(host, opts) {
     const s = still(), el = (now - start) / 1000;
     const enter = s ? 1 : easeOut(Math.min(1, el / 1.6));
     tilt.x += (tilt.tx - tilt.x) * 0.08; tilt.y += (tilt.ty - tilt.y) * 0.08;
+    scrollS += ((s ? 0 : scrollK) - scrollS) * 0.12;
     const sway = s ? 0 : Math.sin(el * 0.5 * o.spin) * 0.12 * Math.min(1, o.spin);
     pack.rotation.set(REST.x - 0.9 * (1 - enter) + tilt.x, REST.y + 0.8 * (1 - enter) + sway + tilt.y, REST.z + 0.35 * (1 - enter));
-    pack.position.y = -1.2 * (1 - enter) + (s ? 0 : Math.sin(el * 0.9) * 0.05 * Math.min(1, o.spin));
-    let busy = !s && (enter < 1 || o.spin > 0 || Math.abs(tilt.tx - tilt.x) + Math.abs(tilt.ty - tilt.y) > 0.001);
+    pack.position.y = -1.2 * (1 - enter) + (s ? 0 : Math.sin(el * 0.9) * 0.05 * Math.min(1, o.spin)) + scrollS * 1.4;
+    pack.rotation.x -= scrollS * 1.1; pack.rotation.z += scrollS * 0.6; pack.position.z = scrollS * 1.5;
+    let busy = !s && (enter < 1 || o.spin > 0 || Math.abs(tilt.tx - tilt.x) + Math.abs(tilt.ty - tilt.y) > 0.001 || Math.abs(scrollK - scrollS) > 0.001);
     for (const p of pockets) {
       if (!p.popped || p.t >= 1 || p.t < 0) continue;
       p.t = Math.min(1, p.t + dt / 1.1); busy = true;
@@ -222,7 +231,8 @@ export function mountHero3D(host, opts) {
     },
     popOne() { pop(pockets.find(p => !p.popped)); },
     destroy() {
-      alive = false; if (raf) cancelAnimationFrame(raf);
+      alive = false; if (raf) cancelAnimationFrame(raf); clearTimeout(hint);
+      window.removeEventListener("scroll", onScroll);
       ro.disconnect(); io.disconnect(); document.removeEventListener("visibilitychange", onVis);
       host.removeEventListener("pointermove", onMove); host.removeEventListener("pointerleave", onLeave);
       scene.traverse(x => { if (x.geometry) x.geometry.dispose(); if (x.material) { if (x.material.map) x.material.map.dispose(); x.material.dispose(); } });

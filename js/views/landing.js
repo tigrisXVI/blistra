@@ -36,8 +36,8 @@ export function heroBlock(s, tx, { preview = false } = {}) {
   const t = L();
   const primary = A.user ? '<a class="btn big-cta" href="#today">' + esc(t.open_app) + "</a>" : '<a class="btn big-cta" href="#login">' + esc(tx.ctaApp) + "</a>";
   const demo = A.user ? "" : '<button class="btn ghost-light" data-demo>' + esc(tx.ctaDemo) + "</button>";
-  return '<section class="hero' + (preview ? " preview" : "") + '"><div class="hero-in">' +
-    '<div class="hero-copy"><h1 class="display">' + esc(tx.heroTitle) + '</h1><p class="lead">' + esc(tx.heroLead) + "</p>" +
+  return '<section class="hero' + (preview ? " preview" : "") + '">' + (preview || !s.look.hero3d ? "" : '<div class="field-slot" data-field-slot aria-hidden="true"></div>') + '<div class="hero-in">' +
+    '<div class="hero-copy"><h1 class="display words" aria-label="' + esc(tx.heroTitle) + '">' + words(tx.heroTitle) + '</h1><p class="lead">' + esc(tx.heroLead) + "</p>" +
     '<div class="cta-row">' + (preview ? '<span class="btn big-cta">' + esc(tx.ctaApp) + '</span><span class="btn ghost-light">' + esc(tx.ctaDemo) + "</span>" : primary + demo) + "</div>" +
     (tx.trust && tx.trust.length ? '<ul class="trust">' + tx.trust.filter(Boolean).map((x, i) => "<li>" + icon(["check", "shield", "lock"][i % 3], 18) + esc(x) + "</li>").join("") + "</ul>" : "") + "</div>" +
     heroVisual(s, tx.heroHint) + "</div></section>";
@@ -100,10 +100,23 @@ function howSection(tx, it) {
     '<figure class="phone"><div class="ph-screen"><p class="ph-head">' + brandMark(22) + "<b>" + esc(it ? "Famiglia Rossi" : "The Rossi family") + '</b><span class="ph-live">' + esc(it ? "in diretta" : "live") + '</span></p><ul class="ph-feed" aria-label="' + esc(it ? "Esempio: la giornata di una cerchia" : "Example: a day in a circle") + '">' + feed + "</ul></div></figure></div></section>";
 }
 
-/** The pill dispenser that works with Blistra. */
+/** The pill dispenser that works with Blistra: a scroll-driven 3D story when the
+ *  device can play it (js/spillstory.js), otherwise a picture and the same steps. */
 function spillSection(tx, it) {
-  return '<section class="spill rv" aria-labelledby="spill-h"><div class="wrap-pub spill-in"><figure class="spill-img"><img src="img/spill.webp" width="560" height="603" loading="lazy" decoding="async" alt="' + esc(it ? "Modello 3D della S-pill the tea: ruota delle pillole, vaschetta pesata e bicchierino estraibile" : "3D model of S-pill the tea: pill wheel, weighing tray and removable cup") + '"></figure>' +
+  const steps = (tx.spillSteps || []).filter(x => x.t);
+  return '<section class="spill" aria-labelledby="spill-h">' +
+    (steps.length ? '<div class="story-track" data-story-track><div class="story-stick"><div class="story-3d" data-story-slot></div>' +
+      '<div class="story-ui"><p class="kicker">' + esc(it ? "Il progetto hardware" : "The hardware project") + '</p>' +
+      '<ol class="story-steps">' + steps.map((x, i) => '<li data-step="' + i + '"' + (i ? "" : ' class="on"') + "><h3>" + esc(x.t) + "</h3><p>" + esc(x.d) + "</p></li>").join("") + "</ol>" +
+      '<p class="story-weight" aria-hidden="true"><span class="num">312 mg</span> ' + icon("check", 18) + esc(it ? "peso giusto" : "right weight") + "</p>" +
+      '<div class="story-bar" aria-hidden="true"><i></i></div></div></div></div>' : "") +
+    '<div class="wrap-pub spill-in rv"><figure class="spill-img"><img src="img/spill.webp" width="560" height="603" loading="lazy" decoding="async" alt="' + esc(it ? "Modello 3D della S-pill the tea: ruota delle pillole, vaschetta pesata e bicchierino estraibile" : "3D model of S-pill the tea: pill wheel, weighing tray and removable cup") + '"></figure>' +
     '<div class="spill-copy"><p class="kicker">' + esc(it ? "Il progetto hardware" : "The hardware project") + '</p><h2 class="h-sec" id="spill-h">' + esc(tx.spillTitle) + '</h2><p class="lead">' + esc(tx.spillLead) + "</p>" +
     '<ul class="spill-pts">' + (tx.spillPoints || []).filter(Boolean).map(x => "<li>" + icon("check", 20) + esc(x) + "</li>").join("") + "</ul>" +
     '<a class="btn big-cta" href="https://github.com/tigrisXVI/s-pill-the-tea" target="_blank" rel="noopener noreferrer">' + esc(tx.spillCta) + "</a></div></div></section>";
+}
+
+/** A headline split into words, so they can rise in one after the other. */
+function words(text) {
+  return String(text || "").split(/(\s+)/).map((w, i) => /^\s+$/.test(w) ? w : '<span class="w" aria-hidden="true" style="--w:' + (i >> 1) + '"><span>' + esc(w) + "</span></span>").join("");
 }

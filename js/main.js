@@ -18,6 +18,7 @@ import { downloadICS } from "./ics.js";
 import { demoStore } from "./stores/demo.js";
 import { LIMITS } from "./config.js";
 import { enhance } from "./motion.js";
+import { placeFx } from "./fx.js";
 
 let store = null;
 
@@ -108,6 +109,7 @@ function render() {
   appEl.innerHTML = html;
   window.scrollTo(0, y);
   placeStage();
+  placeFx(current().look);
   enhance(appEl);
 }
 onRender(render);

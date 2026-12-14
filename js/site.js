@@ -44,6 +44,14 @@ const IT = {
   spillLead: "La portapillole open source collegata a Blistra. Pesa ogni dose prima di versarla nel bicchierino e avvisa la famiglia se qualcosa non torna.",
   spillPoints: ["28 scomparti: una settimana, fino a 4 dosi al giorno", "Una bilancia controlla ogni dose prima che esca", "Si stampa in 3D: tutti i progetti sono pubblici"],
   spillCta: "Il progetto su GitHub",
+  spillSteps: [
+    { t: "S-pill the tea", d: "Una portapillole che si stampa in 3D. Scorri e guardaci dentro." },
+    { t: "22 pezzi, tutti stampabili", d: "Il guscio diventa trasparente e la macchina si apre: ogni pezzo esce da una stampante 3D." },
+    { t: "Due ruote, 28 scomparti", d: "Una settimana di medicine, fino a 4 dosi al giorno. Si richiude e si prepara all'orario." },
+    { t: "Uno scomparto alla volta", d: "Il motore fa un giro, la croce di Malta sposta la ruota di uno scomparto: mai due." },
+    { t: "La dose sulla bilancia", d: "Una cella di carico pesa la vaschetta. Se il peso non torna, la dose non esce e la famiglia viene avvisata." },
+    { t: "Nel bicchierino", d: "La vaschetta si inclina e versa. Il bicchierino tolto vuol dire dose presa: lo vedono tutti su Blistra." }
+  ],
   featuresTitle: "Cosa fa",
   features: [
     { t: "Cerchia di famiglia", d: "Ogni familiare entra con il proprio account e un codice invito. Tutti vedono chi ha preso cosa, e quando." },
@@ -101,6 +109,14 @@ const EN = {
   spillLead: "The open-source pill dispenser that works with Blistra. It weighs every dose before pouring it into the cup and tells the family if something is off.",
   spillPoints: ["28 compartments: one week, up to 4 doses a day", "A scale checks every dose before it comes out", "3D-printable: all the designs are public"],
   spillCta: "The project on GitHub",
+  spillSteps: [
+    { t: "S-pill the tea", d: "A pill dispenser you can 3D-print. Scroll and look inside." },
+    { t: "22 parts, all printable", d: "The shell turns to glass and the machine opens up: every part comes out of a 3D printer." },
+    { t: "Two wheels, 28 compartments", d: "A week of medicines, up to 4 doses a day. It closes again and gets ready for the next time." },
+    { t: "One compartment at a time", d: "The motor turns once and the Maltese cross moves the wheel by one compartment: never two." },
+    { t: "The dose on the scale", d: "A load cell weighs the tray. If the weight is wrong, the dose stays in and the family is told." },
+    { t: "Into the cup", d: "The tray tips and pours. Lifting the cup means the dose was taken: everyone sees it on Blistra." }
+  ],
   featuresTitle: "What it does",
   features: [
     { t: "Family circle", d: "Each family member joins with their own account and an invite code. Everyone sees who took what, and when." },
@@ -173,6 +189,7 @@ export function sanitizeSite(raw) {
     if (Array.isArray(src.features)) dst.features = src.features.slice(0, 8).map(s => ({ t: str(s && s.t, LIMIT.short, ""), d: str(s && s.d, LIMIT.mid, "") }));
     if (Array.isArray(src.how)) dst.how = src.how.slice(0, 4).map(s => ({ t: str(s && s.t, LIMIT.short, ""), d: str(s && s.d, LIMIT.mid, "") }));
     if (Array.isArray(src.trust)) dst.trust = src.trust.slice(0, 4).map(s => str(s, 60, ""));
+    if (Array.isArray(src.spillSteps)) dst.spillSteps = src.spillSteps.slice(0, 6).map(x => ({ t: str(x && x.t, LIMIT.short, ""), d: str(x && x.d, LIMIT.mid, "") }));
     if (Array.isArray(src.spillPoints)) dst.spillPoints = src.spillPoints.slice(0, 5).map(s => str(s, LIMIT.short, ""));
     if (Array.isArray(src.road)) dst.road = src.road.slice(0, 10).map(s => ({ t: str(s && s.t, LIMIT.short, ""), d: str(s && s.d, LIMIT.mid, ""), done: !!(s && s.done) }));
   }
