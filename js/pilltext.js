@@ -87,7 +87,7 @@ export function mountPillText(host, opts) {
   let raf = 0, alive = true, visible = false, started = 0, last = 0, calmFor = 0;
   function frame(now) {
     raf = 0; if (!alive) return;
-    const dt = Math.min(0.05, (now - last) / 1000 || 0.016); last = now;
+    const dt = Math.max(0, Math.min(0.05, (now - last) / 1000)); last = now;
     const el = (now - started) / 1000;
     let moving = 0;
     for (const x of P) {

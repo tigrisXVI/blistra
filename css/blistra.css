@@ -891,3 +891,9 @@ html.ptext-on .ptext { opacity: 1; }
 .pw-meter[data-s="1"] i:nth-child(-n+1) { background: var(--due, #E8A33D); }
 .pw-meter[data-s="2"] i:nth-child(-n+2) { background: var(--ok); }
 .pw-meter[data-s="3"] i { background: var(--ok); }
+/* one canvas for the whole hero: the pack is framed over the stage slot, the pills fill the rest */
+.field-slot > .stage { position: absolute; inset: 0; pointer-events: auto; }
+.hero .stage-slot:empty { pointer-events: none; }
+/* signed out: the account button stays the yellow "Accedi" it was */
+.pub-top .u-btn:not(.signed) { background: var(--sun); border-color: var(--sun); color: #1B1606; }
+.pub-top .u-btn:not(.signed):hover, .pub-top .umenu[open] .u-btn:not(.signed) { background: color-mix(in srgb, var(--sun) 88%, #fff); }

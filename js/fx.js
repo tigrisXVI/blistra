@@ -11,7 +11,6 @@ const calm = () => document.documentElement.dataset.motion === "off" || window.m
 const finePointer = () => window.matchMedia("(pointer: fine)").matches;
 const html = document.documentElement;
 
-let fieldEl = null, field = null, fieldSig = "";
 let storyEl = null, story = null, storyState = "idle"; // idle | waiting | loading | on | off
 let wired = false;
 
@@ -25,22 +24,6 @@ function onStory(p) {
   document.querySelectorAll(".story-steps li").forEach((li, k) => li.classList.toggle("on", k === i));
   const w = document.querySelector(".story-weight"); if (w) w.classList.toggle("on", p > 0.66 && p < 0.97);
   const bar = document.querySelector(".story-bar i"); if (bar) bar.style.transform = "scaleX(" + p.toFixed(4) + ")";
-}
-
-function placeField(look) {
-  const slot = document.querySelector("[data-field-slot]");
-  if (!slot || calm()) return;
-  if (!fieldEl) {
-    fieldEl = document.createElement("div"); fieldEl.className = "field";
-    import("./pillfield.js").then(m => {
-      field = m.mountPillField(fieldEl, { pills: look.pills, hero: look.hero, sun: look.sun });
-      if (!field) fieldEl.remove(); else requestAnimationFrame(() => fieldEl.classList.add("in"));
-    }).catch(e => console.warn("3D", e));
-  }
-  if (fieldEl.parentElement !== slot) slot.appendChild(fieldEl);
-  const sig = JSON.stringify([look.pills, look.hero, look.sun]);
-  if (field && sig !== fieldSig) field.update({ pills: look.pills, hero: look.hero, sun: look.sun });
-  fieldSig = sig;
 }
 
 function placeStory() {
@@ -220,7 +203,7 @@ export function burst(x, y) {
   }
   let last = performance.now();
   const step = now => {
-    C.raf = 0; const dt = Math.min(0.04, (now - last) / 1000); last = now;
+    C.raf = 0; const dt = Math.max(0, Math.min(0.04, (now - last) / 1000)); last = now;
     const g = C.g; g.setTransform(dpr, 0, 0, dpr, 0, 0); g.clearRect(0, 0, innerWidth, innerHeight);
     C.list = C.list.filter(p => p.life < 2.6);
     for (const p of C.list) {
@@ -258,6 +241,5 @@ export function placeFx(look) {
   chrome(landing);
   if (landing) intro();
   wireLoop(); kick();
-  placeField(look);
   placeStory();
 }

@@ -9,7 +9,8 @@
 // build containing just the classes imported here).
 
 import * as THREE from "../vendor/three.js";
-import { dpr } from "./perf.js";
+import { dpr, slowWatch } from "./perf.js";
+import { createField } from "./pillfield.js";
 
 const COLS = 4, ROWS = 2, GAP_X = 1.06, GAP_Y = 1.08, DOME_R = 0.4;
 const CARD_W = COLS * GAP_X + 0.5, CARD_H = ROWS * GAP_Y + 0.5;
@@ -96,10 +97,9 @@ export function mountHero3D(host, opts) {
 
   // Perforation line between the two rows, like a real pack you can split.
   const perfMat = new THREE.MeshStandardMaterial({ color: 0x9aa4b2, metalness: 0.6, roughness: 0.5 });
-  for (let i = 0; i < 34; i++) {
-    const d = new THREE.Mesh(new THREE.CircleGeometry(0.018, 8), perfMat);
-    d.position.set(-CARD_W / 2 + 0.2 + i * (CARD_W - 0.4) / 33, 0, 0.022); pack.add(d);
-  }
+  const perf = new THREE.InstancedMesh(new THREE.CircleGeometry(0.018, 8), perfMat, 34), pm = new THREE.Matrix4();
+  for (let i = 0; i < 34; i++) { pm.makeTranslation(-CARD_W / 2 + 0.2 + i * (CARD_W - 0.4) / 33, 0, 0.022); perf.setMatrixAt(i, pm); }
+  pack.add(perf);   // one draw call for the whole perforation line
 
   const domeGeo = new THREE.SphereGeometry(DOME_R, 40, 20, 0, Math.PI * 2, 0, Math.PI / 2);
   domeGeo.rotateX(Math.PI / 2);
@@ -125,14 +125,39 @@ export function mountHero3D(host, opts) {
     pockets.push({ i, x, y, kind, dome, pill, hole, popped: false, t: -1 });
   }
 
+  // ---- the floating pills share this scene (only on the project page) ---------
+  let frameEl = null;                     // where the pack sits when the canvas covers the whole hero
+  const field = createField(scene, camera, o);
+  field.group.visible = false;
+  const heroBg = () => getComputedStyle(document.documentElement).getPropertyValue("--hero").trim() || "#13294B";
+
   // ---- layout ---------------------------------------------------------------
   function resize() {
     const w = host.clientWidth || 1, h = host.clientHeight || 1;
     renderer.setSize(w, h, false);
-    camera.aspect = w / h;
+    let fw = w, fh = h, fx = 0, fy = 0;
+    if (frameEl) {
+      const hr = host.getBoundingClientRect(), fr = frameEl.getBoundingClientRect();
+      fw = Math.max(1, fr.width); fh = Math.max(1, fr.height); fx = fr.left - hr.left; fy = fr.top - hr.top;
+    }
+    camera.aspect = fw / fh;
     const needW = CARD_W + 1.2, needH = CARD_H + 1.6, t = Math.tan(THREE.MathUtils.degToRad(camera.fov / 2));
     camera.position.set(0, 0, Math.max(needH / (2 * t), needW / (2 * t * camera.aspect)));
+    // the camera frames the pack inside frameEl, while the canvas covers the whole hero
+    if (frameEl) camera.setViewOffset(fw, fh, -fx, -fy, w, h); else camera.clearViewOffset();
     camera.updateProjectionMatrix();
+    field.group.visible = !!frameEl;
+    if (frameEl) {
+      scene.fog = scene.fog || new THREE.Fog(heroBg(), 1, 2);
+      scene.fog.near = camera.position.z + 1.5; scene.fog.far = camera.position.z + 13;
+      const copy = host.closest(".hero") && host.closest(".hero").querySelector(".hero-copy");
+      let box = null;
+      if (copy) {
+        const hr = host.getBoundingClientRect(), cr = copy.getBoundingClientRect();
+        box = [((cr.left - hr.left) / w) * 2 - 1, -(((cr.bottom - hr.top) / h) * 2 - 1), ((cr.right - hr.left) / w) * 2 - 1, -(((cr.top - hr.top) / h) * 2 - 1)];
+      }
+      field.layout(box);
+    } else scene.fog = null;
     draw();
   }
 
@@ -163,17 +188,22 @@ export function mountHero3D(host, opts) {
   }
   let touched = false;
   const onClick = ev => { touched = true; pop(pocketAt(ev)); };
+  let fieldRay = null, movedAt = 0;
   const onMove = ev => {
-    const r = host.getBoundingClientRect();
-    tilt.tx = ((ev.clientY - r.top) / r.height - 0.5) * 0.3;
-    tilt.ty = ((ev.clientX - r.left) / r.width - 0.5) * 0.4;
-    renderer.domElement.style.cursor = pocketAt(ev) && !pocketAt(ev).popped ? "pointer" : "default";
+    const r = (frameEl || host).getBoundingClientRect();
+    tilt.tx = Math.max(-0.4, Math.min(0.4, ((ev.clientY - r.top) / r.height - 0.5) * 0.3));
+    tilt.ty = Math.max(-0.5, Math.min(0.5, ((ev.clientX - r.left) / r.width - 0.5) * 0.4));
+    const p = pocketAt(ev);   // also aims `ray` at the pointer
+    renderer.domElement.style.cursor = p && !p.popped ? "pointer" : "default";
+    fieldRay = ray.ray.clone(); movedAt = performance.now();
     wake();
   };
-  const onLeave = () => { tilt.tx = tilt.ty = 0; };
+  const onLeave = () => { tilt.tx = tilt.ty = 0; fieldRay = null; };
+  const zone = () => host.closest(".hero") || host;
+  let zoneEl = zone();
   renderer.domElement.addEventListener("click", onClick);
-  host.addEventListener("pointermove", onMove);
-  host.addEventListener("pointerleave", onLeave);
+  zoneEl.addEventListener("pointermove", onMove);
+  zoneEl.addEventListener("pointerleave", onLeave);
   // Scrolling away tips the pack over, as if it were being put down.
   let scrollK = 0, scrollS = 0;
   const onScroll = () => { const hero = host.closest(".hero"); if (!hero) return; const r = hero.getBoundingClientRect(); scrollK = Math.max(0, Math.min(1, -r.top / Math.max(1, r.height))); wake(); };
@@ -183,12 +213,17 @@ export function mountHero3D(host, opts) {
 
   // ---- animation loop -----------------------------------------------------------
   const REST = { x: -0.42, y: -0.32, z: 0.1 };
-  let start = performance.now(), last = start, raf = 0, visible = true, alive = true;
+  let start = performance.now(), last = start, raf = 0, visible = true, alive = true, popping = false;
   function draw() { renderer.render(scene, camera); }
+  const watch = slowWatch(() => { renderer.setPixelRatio(1); field.thin(); resize(); });
   function frame(now) {
     raf = 0;
     if (!alive) return;
-    const dt = Math.min(0.05, (now - last) / 1000); last = now;
+    // nothing being touched: 30 frames a second are plenty for pills drifting in the fog
+    const idle = !popping && now - movedAt > 1200 && Math.abs(scrollK - scrollS) < 0.002 && now - start > 1800;
+    if (idle && now - last < 32) { raf = requestAnimationFrame(frame); return; }
+    watch(now);
+    const dt = Math.max(0, Math.min(0.05, (now - last) / 1000)); last = now;
     const s = still(), el = (now - start) / 1000;
     const enter = s ? 1 : easeOut(Math.min(1, el / 1.6));
     tilt.x += (tilt.tx - tilt.x) * 0.08; tilt.y += (tilt.ty - tilt.y) * 0.08;
@@ -197,10 +232,12 @@ export function mountHero3D(host, opts) {
     pack.rotation.set(REST.x - 0.9 * (1 - enter) + tilt.x, REST.y + 0.8 * (1 - enter) + sway + tilt.y, REST.z + 0.35 * (1 - enter));
     pack.position.y = -1.2 * (1 - enter) + (s ? 0 : Math.sin(el * 0.9) * 0.05 * Math.min(1, o.spin)) + scrollS * 1.4;
     pack.rotation.x -= scrollS * 1.1; pack.rotation.z += scrollS * 0.6; pack.position.z = scrollS * 1.5;
-    let busy = !s && (enter < 1 || o.spin > 0 || Math.abs(tilt.tx - tilt.x) + Math.abs(tilt.ty - tilt.y) > 0.001 || Math.abs(scrollK - scrollS) > 0.001);
+    let busy = !s && (enter < 1 || o.spin > 0 || field.group.visible || Math.abs(tilt.tx - tilt.x) + Math.abs(tilt.ty - tilt.y) > 0.001 || Math.abs(scrollK - scrollS) > 0.001);
+    if (field.group.visible && !s) field.step(dt, el, fieldRay, scrollS, tilt);
+    popping = false;
     for (const p of pockets) {
       if (!p.popped || p.t >= 1 || p.t < 0) continue;
-      p.t = Math.min(1, p.t + dt / 1.1); busy = true;
+      p.t = Math.min(1, p.t + dt / 1.1); busy = true; popping = true;
       const k = p.t;
       p.dome.scale.z = 0.62 - 0.44 * Math.min(1, k * 3);
       p.dome.material.opacity = 0.3 - 0.12 * Math.min(1, k * 3);
@@ -215,6 +252,14 @@ export function mountHero3D(host, opts) {
   function wake() { if (!raf && alive && visible && !document.hidden) { last = performance.now(); raf = requestAnimationFrame(frame); } }
 
   const ro = new ResizeObserver(resize); ro.observe(host);
+  // the page may move the stage to another hero, or to a page without one
+  function setFrame(el) {
+    if (el === frameEl) { const z = zone(); if (z !== zoneEl) { zoneEl.removeEventListener("pointermove", onMove); zoneEl.removeEventListener("pointerleave", onLeave); zoneEl = z; zoneEl.addEventListener("pointermove", onMove); zoneEl.addEventListener("pointerleave", onLeave); } return; }
+    if (frameEl) ro.unobserve(frameEl);
+    frameEl = el; if (el) ro.observe(el);
+    const z = zone(); if (z !== zoneEl) { zoneEl.removeEventListener("pointermove", onMove); zoneEl.removeEventListener("pointerleave", onLeave); zoneEl = z; zoneEl.addEventListener("pointermove", onMove); zoneEl.addEventListener("pointerleave", onLeave); }
+    resize(); wake();
+  }
   const io = new IntersectionObserver(es => { visible = es[0].isIntersecting; if (visible) wake(); }); io.observe(host);
   const onVis = () => wake();
   document.addEventListener("visibilitychange", onVis);
@@ -228,14 +273,16 @@ export function mountHero3D(host, opts) {
         if (p.kind === 1) { p.pill.geometry.dispose(); p.pill.geometry = capsuleGeometry(col, o.pills[(p.i + 1) % o.pills.length]); }
         else p.pill.material.color.set(col);
       });
+      field.paint(o.pills); if (scene.fog) scene.fog.color.set(heroBg());
       wake(); draw();
     },
+    setFrame,
     popOne() { pop(pockets.find(p => !p.popped)); },
     destroy() {
       alive = false; if (raf) cancelAnimationFrame(raf); clearTimeout(hint);
       window.removeEventListener("scroll", onScroll);
       ro.disconnect(); io.disconnect(); document.removeEventListener("visibilitychange", onVis);
-      host.removeEventListener("pointermove", onMove); host.removeEventListener("pointerleave", onLeave);
+      zoneEl.removeEventListener("pointermove", onMove); zoneEl.removeEventListener("pointerleave", onLeave); field.dispose();
       scene.traverse(x => { if (x.geometry) x.geometry.dispose(); if (x.material) { if (x.material.map) x.material.map.dispose(); x.material.dispose(); } });
       pmrem.dispose(); renderer.dispose(); renderer.domElement.remove();
     }

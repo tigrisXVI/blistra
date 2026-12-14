@@ -43,15 +43,24 @@ let stage = null, hero = null, lookSig = "";
 function placeStage() {
   const slot = document.querySelector("[data-stage-slot]");
   if (!slot) return;
+  // on the project page the canvas covers the whole hero (pack + floating pills); elsewhere it fills the slot
+  const field = !reducedMotion() && document.documentElement.dataset.motion !== "off" ? document.querySelector("[data-field-slot]") : null;
   const lk = current().look;
   if (!stage) {
     stage = document.createElement("div");
     stage.className = "stage";
     import("./hero3d.js")
-      .then(m => { hero = m.mountHero3D(stage, { pills: lk.pills, spin: lk.spin, motion: lk.motion, sun: lk.sun }); if (!hero) stage.innerHTML = blisterFlat(lk.pills); })
+      .then(m => {
+        hero = m.mountHero3D(stage, { pills: lk.pills, spin: lk.spin, motion: lk.motion, sun: lk.sun });
+        if (!hero) { stage.innerHTML = blisterFlat(lk.pills); return; }
+        const f = document.querySelector("[data-field-slot]"), s2 = document.querySelector("[data-stage-slot]");
+        hero.setFrame(f && stage.parentElement === f ? s2 : null);
+      })
       .catch(e => { console.warn("3D", e); stage.innerHTML = blisterFlat(lk.pills); });
   }
-  if (stage.parentElement !== slot) slot.appendChild(stage);
+  const target = field || slot;
+  if (stage.parentElement !== target) target.appendChild(stage);
+  if (hero && hero.setFrame) hero.setFrame(field ? slot : null);
   const sig = JSON.stringify([lk.pills, lk.spin, lk.motion, lk.sun]);
   if (hero && sig !== lookSig) hero.update({ pills: lk.pills, spin: lk.spin, motion: lk.motion, sun: lk.sun });
   lookSig = sig;
