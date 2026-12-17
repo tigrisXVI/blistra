@@ -1015,3 +1015,7 @@ input:focus, select:focus, textarea:focus { border-color: var(--lime); outline-c
 .av { color: #fff; text-shadow: 0 1px 2px rgba(0, 0, 0, .45); }
 .medname { font-size: clamp(1.35rem, 5.8vw, 2.1rem); overflow-wrap: anywhere; }
 .medname.sm { font-size: 1.25rem; }
+/* the 3D canvas lies under the hero text: let the empty parts of the hero pass touches through to it, so the blister can be grabbed */
+.hero .hero-in, .hero .hero-stage { pointer-events: none; }
+.hero .hero-copy, .hero .hero-stage .pop-hint, .hero .hero-stage a, .hero .hero-stage button { pointer-events: auto; }
+.pub a.brand, .pub a.brand:not(.btn), .pub-nav > a:not(.btn) { color: var(--ink); }

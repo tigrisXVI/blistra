@@ -190,14 +190,50 @@ export function mountHero3D(host, opts) {
     wake();
   }
   let touched = false;
-  const onClick = ev => { touched = true; pop(pocketAt(ev)); };
+  // Grab the pack and turn it freely: all the way round sideways, up to about 70 degrees up and down.
+  // It keeps spinning a little when let go, and a double click puts it back.
+  const spin = { x: 0, y: 0, vx: 0, vy: 0, on: false, moved: 0, px: 0, py: 0, id: -1 };
+  const onPackAt = ev => {
+    const r = renderer.domElement.getBoundingClientRect();
+    ptr.set(((ev.clientX - r.left) / r.width) * 2 - 1, -((ev.clientY - r.top) / r.height) * 2 + 1);
+    ray.setFromCamera(ptr, camera);
+    return ray.intersectObject(pack, true).length > 0;
+  };
+  const onDown = ev => {
+    if (ev.button > 0 || !onPackAt(ev)) return;
+    spin.on = true; spin.moved = 0; spin.px = ev.clientX; spin.py = ev.clientY; spin.vx = spin.vy = 0; spin.id = ev.pointerId;
+    try { renderer.domElement.setPointerCapture(ev.pointerId); } catch (e) { /* ignore */ }
+    renderer.domElement.style.cursor = "grabbing"; touched = true; wake();
+  };
+  const onDrag = ev => {
+    if (!spin.on || ev.pointerId !== spin.id) return;
+    const dx = ev.clientX - spin.px, dy = ev.clientY - spin.py; spin.px = ev.clientX; spin.py = ev.clientY;
+    spin.moved += Math.abs(dx) + Math.abs(dy);
+    spin.vy = dx * 0.012; spin.vx = dy * 0.012;
+    spin.y += spin.vy; spin.x = Math.max(-1.2, Math.min(1.2, spin.x + spin.vx));
+    movedAt = performance.now(); wake();
+  };
+  const onUp = ev => {
+    if (!spin.on || ev.pointerId !== spin.id) return;
+    spin.on = false; renderer.domElement.style.cursor = "grab";
+    try { renderer.domElement.releasePointerCapture(ev.pointerId); } catch (e) { /* ignore */ }
+    wake();
+  };
+  const onReset = () => { spin.x = spin.y = spin.vx = spin.vy = 0; wake(); };
+  renderer.domElement.style.touchAction = "pan-y";   // sideways drags turn the pack, up and down still scrolls the page
+  renderer.domElement.addEventListener("pointerdown", onDown);
+  renderer.domElement.addEventListener("pointermove", onDrag);
+  renderer.domElement.addEventListener("pointerup", onUp);
+  renderer.domElement.addEventListener("pointercancel", onUp);
+  renderer.domElement.addEventListener("dblclick", onReset);
+  const onClick = ev => { touched = true; if (spin.moved > 6) { spin.moved = 0; return; } pop(pocketAt(ev)); };
   let fieldRay = null, movedAt = 0;
   const onMove = ev => {
     const r = (frameEl || host).getBoundingClientRect();
     tilt.tx = Math.max(-0.4, Math.min(0.4, ((ev.clientY - r.top) / r.height - 0.5) * 0.3));
     tilt.ty = Math.max(-0.5, Math.min(0.5, ((ev.clientX - r.left) / r.width - 0.5) * 0.4));
     const p = pocketAt(ev);   // also aims `ray` at the pointer
-    renderer.domElement.style.cursor = p && !p.popped ? "pointer" : "default";
+    if (!spin.on) renderer.domElement.style.cursor = p && !p.popped ? "pointer" : (onPackAt(ev) ? "grab" : "default");
     fieldRay = ray.ray.clone(); movedAt = performance.now();
     wake();
   };
@@ -230,12 +266,16 @@ export function mountHero3D(host, opts) {
     const s = still(), el = (now - start) / 1000;
     const enter = s ? 1 : easeOut(Math.min(1, el / 1.6));
     tilt.x += (tilt.tx - tilt.x) * 0.08; tilt.y += (tilt.ty - tilt.y) * 0.08;
+    if (!spin.on && (Math.abs(spin.vx) + Math.abs(spin.vy) > 0.0005)) {   // let go: it keeps turning and slows down
+      const f = Math.pow(0.04, dt); spin.vx *= f; spin.vy *= f;
+      spin.y += spin.vy; spin.x = Math.max(-1.2, Math.min(1.2, spin.x + spin.vx));
+    }
     scrollS += ((s ? 0 : scrollK) - scrollS) * 0.12;
     const sway = s ? 0 : Math.sin(el * 0.5 * o.spin) * 0.12 * Math.min(1, o.spin);
-    pack.rotation.set(REST.x - 0.9 * (1 - enter) + tilt.x, REST.y + 0.8 * (1 - enter) + sway + tilt.y, REST.z + 0.35 * (1 - enter));
+    pack.rotation.set(REST.x - 0.9 * (1 - enter) + tilt.x + spin.x, REST.y + 0.8 * (1 - enter) + sway + tilt.y + spin.y, REST.z + 0.35 * (1 - enter));
     pack.position.y = -1.2 * (1 - enter) + (s ? 0 : Math.sin(el * 0.9) * 0.05 * Math.min(1, o.spin)) + scrollS * 1.4;
     pack.rotation.x -= scrollS * 1.1; pack.rotation.z += scrollS * 0.6; pack.position.z = scrollS * 1.5;
-    let busy = !s && (enter < 1 || o.spin > 0 || field.group.visible || Math.abs(tilt.tx - tilt.x) + Math.abs(tilt.ty - tilt.y) > 0.001 || Math.abs(scrollK - scrollS) > 0.001);
+    let busy = !s && (enter < 1 || o.spin > 0 || field.group.visible || Math.abs(tilt.tx - tilt.x) + Math.abs(tilt.ty - tilt.y) > 0.001 || Math.abs(scrollK - scrollS) > 0.001 || spin.on || Math.abs(spin.vx) + Math.abs(spin.vy) > 0.0005);
     if (field.group.visible && !s) field.step(dt, el, fieldRay, scrollS, tilt);
     popping = false;
     for (const p of pockets) {
