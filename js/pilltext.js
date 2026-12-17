@@ -27,7 +27,7 @@ function samplePoints(word, font, step) {
 export function mountPillText(host, opts) {
   let renderer;
   try { renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true, powerPreference: "low-power" }); } catch (e) { return null; }
-  const o = Object.assign({ word: "Blistra", font: "sans-serif", pills: ["#FFC93C", "#F59AB8", "#FFFFFF", "#5ED3A6"] }, opts);
+  const o = Object.assign({ word: "Blistra", font: "sans-serif", pills: ["#C6FF3D", "#8B7CFF", "#F1F3F7", "#5B6378"] }, opts);
   renderer.setPixelRatio(dpr(1.5));
   renderer.outputColorSpace = THREE.SRGBColorSpace;
   renderer.toneMapping = THREE.NeutralToneMapping;
@@ -37,7 +37,7 @@ export function mountPillText(host, opts) {
   const scene = new THREE.Scene();
   const camera = new THREE.PerspectiveCamera(30, 1, 0.1, 100);
   camera.position.set(0, 0, 9.5);
-  scene.add(new THREE.HemisphereLight(0xffffff, 0x1b2c4a, 1.3));
+  scene.add(new THREE.HemisphereLight(0xffffff, 0x1a1530, 1.3));
   const key = new THREE.DirectionalLight(0xfff1d6, 2.4); key.position.set(3, 5, 8); scene.add(key);
 
   const small = host.clientWidth < 700;

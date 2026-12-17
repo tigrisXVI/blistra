@@ -181,7 +181,7 @@ export function burst(x, y) {
   }
   const C = confetti, dpr = Math.min(window.devicePixelRatio || 1, 2);
   if (C.c.width !== innerWidth * dpr || C.c.height !== innerHeight * dpr) { C.c.width = innerWidth * dpr; C.c.height = innerHeight * dpr; }
-  const cols = [["#FFC93C", "#ffffff"], ["#F59AB8", "#ffffff"], ["#5ED3A6", "#5ED3A6"], ["#ffffff", "#ffffff"], ["#FFC93C", "#F59AB8"]];
+  const cols = [["#C6FF3D", "#ffffff"], ["#8B7CFF", "#ffffff"], ["#C6FF3D", "#8B7CFF"], ["#ffffff", "#ffffff"], ["#8B7CFF", "#8B7CFF"]];
   for (let i = 0; i < 9; i++) {
     const a = -Math.PI / 2 + (Math.random() - 0.5) * 2.2, sp = 380 + Math.random() * 420;
     C.list.push({ x, y, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp, r: Math.random() * 6, vr: (Math.random() - 0.5) * 14, cap: Math.random() < 0.6, col: cols[(Math.random() * cols.length) | 0], s: 0.8 + Math.random() * 0.6, life: 0 });

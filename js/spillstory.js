@@ -56,9 +56,9 @@ export async function mountSpillStory(host, track, onProgress) {
   const scene = new THREE.Scene();
   const pmrem = new THREE.PMREMGenerator(renderer);
   scene.environment = pmrem.fromScene(new THREE.RoomEnvironment(), 0.04).texture;
-  scene.add(new THREE.HemisphereLight(0xffffff, 0x223355, 0.5));
+  scene.add(new THREE.HemisphereLight(0xffffff, 0x1a1530, 0.5));
   const key = new THREE.DirectionalLight(0xfff3dd, 1.3); key.position.set(200, 400, 300); scene.add(key);
-  const glow = new THREE.PointLight(0xffc93c, 0, 260, 1.6); scene.add(glow);
+  const glow = new THREE.PointLight(0xc6ff3d, 0, 260, 1.6); scene.add(glow);
   const camera = new THREE.PerspectiveCamera(30, 1, 1, 4000);
 
   // ---- build the machine, with a pivot for everything that moves ---------------
@@ -92,10 +92,10 @@ export async function mountSpillStory(host, track, onProgress) {
 
   // The pill that makes the trip: a yellow and white capsule, 18 mm long.
   const capG = new THREE.CapsuleGeometry(3.6, 10, 8, 20); capG.rotateZ(Math.PI / 2);
-  const col = new Float32Array(capG.attributes.position.count * 3), cy = new THREE.Color("#FFC93C"), cw = new THREE.Color("#ffffff");
+  const col = new Float32Array(capG.attributes.position.count * 3), cy = new THREE.Color("#C6FF3D"), cw = new THREE.Color("#ffffff");
   for (let i = 0; i < capG.attributes.position.count; i++) { const c = capG.attributes.position.getX(i) < 0 ? cy : cw; col.set([c.r, c.g, c.b], i * 3); }
   capG.setAttribute("color", new THREE.BufferAttribute(col, 3));
-  const pill = new THREE.Mesh(capG, new THREE.MeshPhysicalMaterial({ vertexColors: true, roughness: 0.3, clearcoat: 0.6, emissive: 0xffb000, emissiveIntensity: 0.25 }));
+  const pill = new THREE.Mesh(capG, new THREE.MeshPhysicalMaterial({ vertexColors: true, roughness: 0.3, clearcoat: 0.6, emissive: 0x7fa61a, emissiveIntensity: 0.25 }));
   pill.scale.setScalar(1.45);
   root.add(pill);
 

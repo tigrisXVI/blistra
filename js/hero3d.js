@@ -70,7 +70,7 @@ export function mountHero3D(host, opts) {
   try {
     renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true, powerPreference: "low-power" });
   } catch (e) { return null; }
-  const o = Object.assign({ pills: ["#FFC93C", "#F59AB8", "#FFFFFF", "#5ED3A6"], spin: 1, motion: true, sun: "#FFC93C" }, opts);
+  const o = Object.assign({ pills: ["#C6FF3D", "#8B7CFF", "#F1F3F7", "#5B6378"], spin: 1, motion: true, sun: "#C6FF3D" }, opts);
   const still = () => !o.motion || window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
   renderer.setPixelRatio(dpr(1.75));
@@ -84,7 +84,10 @@ export function mountHero3D(host, opts) {
   const pmrem = new THREE.PMREMGenerator(renderer);
   scene.environment = pmrem.fromScene(new THREE.RoomEnvironment(), 0.04).texture;
   const camera = new THREE.PerspectiveCamera(30, 1, 0.1, 60);
-  scene.add(new THREE.HemisphereLight(0xffffff, 0x223355, 0.6));
+  scene.add(new THREE.HemisphereLight(0xffffff, 0x1a1530, 0.55));
+  // coloured rim lights give the foil and the pills more depth: lime from the left, violet from the right
+  const rimL = new THREE.PointLight(0xc6ff3d, 18, 14, 1.6); rimL.position.set(-4.5, 1.5, 2.5); scene.add(rimL);
+  const rimR = new THREE.PointLight(0x8b7cff, 24, 14, 1.6); rimR.position.set(4.5, -1, 2.5); scene.add(rimR);
   const key = new THREE.DirectionalLight(0xfff3dd, 1.6); key.position.set(3, 4, 6); scene.add(key);
 
 
@@ -129,7 +132,7 @@ export function mountHero3D(host, opts) {
   let frameEl = null;                     // where the pack sits when the canvas covers the whole hero
   const field = createField(scene, camera, o);
   field.group.visible = false;
-  const heroBg = () => getComputedStyle(document.documentElement).getPropertyValue("--hero").trim() || "#13294B";
+  const heroBg = () => getComputedStyle(document.documentElement).getPropertyValue("--hero").trim() || "#12151D";
 
   // ---- layout ---------------------------------------------------------------
   function resize() {

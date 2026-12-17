@@ -143,12 +143,12 @@ const EN = {
 };
 
 export const DEFAULT_SITE = {
-  v: 1,
+  v: 2,                     // 2 = the dark "Notte" look (3.7): colours saved for the old light look are not reused
   look: {
-    accent: "#2C55D6",      // buttons and links
-    hero: "#13294B",        // background of the top band
-    sun: "#FFC93C",         // "take it now" highlight
-    pills: ["#FFC93C", "#F59AB8", "#FFFFFF", "#5ED3A6"],
+    accent: "#8B7CFF",      // buttons and links (violet)
+    hero: "#12151D",        // background of the bands
+    sun: "#C6FF3D",         // "take it now" and the main call to action (lime)
+    pills: ["#C6FF3D", "#8B7CFF", "#F1F3F7", "#5B6378"],
     spin: 1,                // speed of the 3D scene, 0 = still
     hero3d: true,           // false = show heroImage (or the flat drawing) instead of the 3D blister
     heroImage: "",          // id of an image in media/
@@ -173,9 +173,9 @@ const str = (v, max, fallback) => (typeof v === "string" ? v.slice(0, max) : fal
 export function sanitizeSite(raw) {
   const out = clone(DEFAULT_SITE);
   if (!raw || typeof raw !== "object") return out;
-  const lk = raw.look || {};
-  for (const k of ["accent", "hero", "sun"]) if (isHex(lk[k])) out.look[k] = lk[k];
-  if (Array.isArray(lk.pills)) out.look.pills = out.look.pills.map((c, i) => (isHex(lk.pills[i]) ? lk.pills[i] : c));
+  const lk = raw.look || {}, sameLook = raw.v === DEFAULT_SITE.v;
+  if (sameLook) for (const k of ["accent", "hero", "sun"]) if (isHex(lk[k])) out.look[k] = lk[k];
+  if (sameLook && Array.isArray(lk.pills)) out.look.pills = out.look.pills.map((c, i) => (isHex(lk.pills[i]) ? lk.pills[i] : c));
   if (typeof lk.spin === "number" && lk.spin >= 0 && lk.spin <= 3) out.look.spin = lk.spin;
   for (const k of ["hero3d", "motion"]) if (typeof lk[k] === "boolean") out.look[k] = lk[k];
   out.look.heroImage = str(lk.heroImage, 40, "");
@@ -213,7 +213,7 @@ export const current = () => site.draft || site.data;
 export function applyLook(look = current().look) {
   const r = document.documentElement.style;
   r.setProperty("--accent", look.accent);
-  r.setProperty("--accent-ink", contrast(look.accent, "#FFFFFF") >= 4.5 ? "#FFFFFF" : "#13294B");
+  r.setProperty("--accent-ink", contrast(look.accent, "#FFFFFF") >= 4.5 ? "#FFFFFF" : "#0B0D12");
   r.setProperty("--hero", look.hero);
   r.setProperty("--sun", look.sun);
   document.documentElement.dataset.motion = look.motion ? "on" : "off";

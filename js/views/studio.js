@@ -17,6 +17,7 @@ import { ADMIN_NAME, LIMITS } from "../config.js";
 export const studio = { tab: "texts", lang: "it", users: null, usersErr: "", filter: "", busy: false, armedReset: false, circles: null, circlesErr: "", open: null, openErr: "", openBusy: false };
 
 const PRESETS = [
+  { name: "Notte (lime e viola)", accent: "#8B7CFF", hero: "#12151D", sun: "#C6FF3D" },
   { name: "Notte e sole", accent: "#2C55D6", hero: "#13294B", sun: "#FFC93C" },
   { name: "Farmacia", accent: "#0E7A57", hero: "#0B3B2E", sun: "#FFD25A" },
   { name: "Lavanda", accent: "#5B3FC4", hero: "#24194F", sun: "#FFB86B" },
